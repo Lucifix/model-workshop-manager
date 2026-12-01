@@ -1,10 +1,37 @@
 import { eq } from "drizzle-orm";
 import { db } from "../db/client.server";
-import { ownedModels } from "../db/schema";
-import { noContent, idParam } from "../lib/api.server";
+import { models, ownedModels } from "../db/schema";
+import { ownedModelUpdateSchema } from "../lib/schemas";
+import { parseBody } from "../lib/validate.server";
+import { badRequest, notFound, noContent, idParam, methodNotAllowed } from "../lib/api.server";
 
-export async function action({ params }: { params: { id: string } }) {
+export async function action({ request, params }: { request: Request; params: { id: string } }) {
   const id = idParam(params);
-  await db.delete(ownedModels).where(eq(ownedModels.id, id));
-  return noContent();
+
+  if (request.method === "PATCH") {
+    const body = parseBody(ownedModelUpdateSchema, await request.json());
+    // Checked up front so a bad modelId is a 400, not a FOREIGN KEY failure surfacing as a 500.
+    if (
+      body.modelId !== undefined &&
+      !db.select({ id: models.id }).from(models).where(eq(models.id, body.modelId)).get()
+    ) {
+      return badRequest("invalid_model_id");
+    }
+    const [row] = await db
+      .update(ownedModels)
+      .set({ ...body, updatedAt: new Date().toISOString() })
+      .where(eq(ownedModels.id, id))
+      .returning();
+    if (!row) {
+      return notFound();
+    }
+    return Response.json(row);
+  }
+
+  if (request.method === "DELETE") {
+    await db.delete(ownedModels).where(eq(ownedModels.id, id));
+    return noContent();
+  }
+
+  return methodNotAllowed();
 }

@@ -1,6 +1,8 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import {
   isHttpUrl,
+  ownedModelCreateSchema,
+  ownedModelUpdateSchema,
   paintInventoryCreateSchema,
   paintInventoryUpdateSchema,
   projectCreateSchema,
@@ -43,7 +45,12 @@ describe("update schemas don't apply create-time defaults", () => {
     expect(projectUpdateSchema.parse({ status: "In Progress" })).toEqual({ status: "In Progress" });
   });
 
+  it("ownedModel: a condition-only PATCH leaves quantity and owned untouched", () => {
+    expect(ownedModelUpdateSchema.parse({ condition: "built" })).toEqual({ condition: "built" });
+  });
+
   it.each([
+    ["ownedModel", ownedModelUpdateSchema],
     ["paintInventory", paintInventoryUpdateSchema],
     ["supply", supplyUpdateSchema],
     ["wishlist", wishlistUpdateSchema],
@@ -56,6 +63,7 @@ describe("update schemas don't apply create-time defaults", () => {
     expect(projectUpdateSchema.safeParse({ progressPercent: 101 }).success).toBe(false);
     expect(projectUpdateSchema.safeParse({ status: "Nope" }).success).toBe(false);
     expect(paintInventoryUpdateSchema.safeParse({ fillLevel: "Nope" }).success).toBe(false);
+    expect(ownedModelUpdateSchema.safeParse({ quantity: 0 }).success).toBe(false);
   });
 
   it("keeps the field types (minus the defaults)", () => {
@@ -75,6 +83,10 @@ describe("update schemas don't apply create-time defaults", () => {
       fillLevel: "Full",
     });
     expect(supplyCreateSchema.parse({ name: "Glue" })).toMatchObject({ quantity: 1 });
+    expect(ownedModelCreateSchema.parse({ modelId: 1 })).toMatchObject({
+      owned: true,
+      quantity: 1,
+    });
     expect(wishlistCreateSchema.parse({ description: "Thing" })).toMatchObject({
       priority: "normal",
     });
