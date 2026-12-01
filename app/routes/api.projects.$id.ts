@@ -1,4 +1,6 @@
 import { eq } from "drizzle-orm";
+import { rm } from "node:fs";
+import { join } from "node:path";
 import { db } from "../db/client.server";
 import {
   projects,
@@ -10,7 +12,8 @@ import {
 } from "../db/schema";
 import { projectUpdateSchema } from "../lib/schemas";
 import { parseBody } from "../lib/validate.server";
-import { notFound, badRequest, idParam } from "../lib/api.server";
+import { notFound, badRequest, idParam, noContent, methodNotAllowed } from "../lib/api.server";
+import { UPLOAD_DIR } from "../lib/upload.server";
 
 export async function loader({ params }: { params: { id: string } }) {
   const id = idParam(params);
@@ -37,6 +40,22 @@ export async function loader({ params }: { params: { id: string } }) {
 
 export async function action({ request, params }: { request: Request; params: { id: string } }) {
   const id = idParam(params);
+
+  if (request.method === "DELETE") {
+    const [deleted] = await db.delete(projects).where(eq(projects.id, id)).returning();
+    if (!deleted) {
+      return notFound();
+    }
+    // Log entries, photo rows and paint links cascade in the schema; the photo
+    // files don't, so drop the build's upload folder too (best-effort, as for a single photo).
+    rm(join(UPLOAD_DIR, "projects", String(id)), { recursive: true, force: true }, () => {});
+    return noContent();
+  }
+
+  if (request.method !== "PATCH") {
+    return methodNotAllowed();
+  }
+
   const body = parseBody(projectUpdateSchema, await request.json());
 
   const existing = db.select().from(projects).where(eq(projects.id, id)).get();
