@@ -40,3 +40,24 @@ test("can remove a wishlist item", async ({ page }) => {
   await row.getByRole("button", { name: "Remove" }).click();
   await expect(row).not.toBeVisible();
 });
+
+test("shows notes on a wishlist item and keeps them through undo", async ({ page }) => {
+  await page.getByRole("link", { name: "Wishlist", exact: true }).click();
+  await page.getByRole("button", { name: "+ Add item" }).click();
+
+  const form = page.locator("form");
+  await form
+    .getByPlaceholder("e.g. Tamiya XF-1 Flat Black, or a new airbrush")
+    .fill("E2E Wishlist Noted");
+  await form.getByLabel("Notes (optional)").fill("Buy two, local shop");
+  await form.getByRole("button", { name: "Add" }).click();
+
+  const row = page.locator(".rounded-2xl").filter({ hasText: "E2E Wishlist Noted" });
+  await expect(row.getByText("Buy two, local shop")).toBeVisible();
+
+  await row.getByRole("button", { name: "Remove" }).click();
+  await expect(row).not.toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+
+  await expect(row.getByText("Buy two, local shop")).toBeVisible();
+});

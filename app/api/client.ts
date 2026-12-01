@@ -1214,6 +1214,7 @@ export function useAddWishlistItem() {
       description: string;
       priority?: "low" | "normal" | "high";
       targetPrice?: number;
+      notes?: string;
     }) => {
       const res = await fetch("/api/wishlist", {
         method: "POST",

@@ -17,6 +17,7 @@ import {
   Button,
   Input,
   Select,
+  Textarea,
   FieldLabel,
 } from "../components/ui";
 import { PaintPicker, type PickedPaint } from "../components/PaintPicker";
@@ -36,10 +37,11 @@ export default function Wishlist() {
     description: "",
     priority: "normal" as "low" | "normal" | "high",
     targetPrice: "",
+    notes: "",
   });
 
   const resetForm = () => {
-    setFormData({ description: "", priority: "normal", targetPrice: "" });
+    setFormData({ description: "", priority: "normal", targetPrice: "", notes: "" });
     setSelectedPaint(null);
   };
 
@@ -54,6 +56,7 @@ export default function Wishlist() {
                 description: row.item.description,
                 priority: row.item.priority as "low" | "normal" | "high",
                 targetPrice: row.item.targetPrice ?? undefined,
+                notes: row.item.notes ?? undefined,
                 paintId: row.paint?.id,
               }),
           },
@@ -69,6 +72,7 @@ export default function Wishlist() {
         description: formData.description,
         priority: formData.priority,
         targetPrice: formData.targetPrice ? Number(formData.targetPrice) : undefined,
+        notes: formData.notes.trim() || undefined,
         paintId: selectedPaint?.id,
       },
       {
@@ -159,6 +163,16 @@ export default function Wishlist() {
                 className="flex-1"
               />
             </div>
+            <div>
+              <FieldLabel htmlFor="wishlist-notes">Notes (optional)</FieldLabel>
+              <Textarea
+                id="wishlist-notes"
+                rows={2}
+                value={formData.notes}
+                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                placeholder="e.g. where to buy it, or why you want it"
+              />
+            </div>
             <div className="flex gap-2">
               <Button type="submit" disabled={addItem.isPending} className="flex-1">
                 {addItem.isPending ? "Adding..." : "Add"}
@@ -205,6 +219,11 @@ export default function Wishlist() {
                       : ""}
                     {row.paint ? ` · ${row.paint.name}` : ""}
                   </div>
+                  {row.item.notes && (
+                    <p className="mt-1 whitespace-pre-wrap wrap-break-word text-xs text-slate-300">
+                      {row.item.notes}
+                    </p>
+                  )}
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:flex-nowrap">
