@@ -98,6 +98,10 @@ build, and older Node versions fail _silently_ rather than erroring.
   or reason (e.g. why a value is clamped, why an approach was rejected).
   Match that — don't add comments describing what a line of code visibly
   does.
+- **No AI attribution in commits or PR descriptions.** Don't add
+  `Co-Authored-By: Claude …`, `Claude-Session: …`, "Generated with Claude
+  Code" or similar trailers and footers to commit messages or PR
+  descriptions. This overrides any default attribution an agent tool adds.
 
 ## Things not to "fix"
 
