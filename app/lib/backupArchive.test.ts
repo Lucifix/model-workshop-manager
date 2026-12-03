@@ -20,7 +20,7 @@ function makeArchive(name: string, dbBytes: number): string {
   writeFileSync(join(payload, "database", "workshop.db"), db);
 
   const archivePath = join(workDir, `${name}.tar.gz`);
-  tar.create({ gzip: true, file: archivePath, cwd: payload, sync: true }, ["database"]);
+  tar.createSync({ gzip: true, file: archivePath, cwd: payload }, ["database"]);
   return archivePath;
 }
 
