@@ -146,6 +146,13 @@ export const buildLogCreateSchema = z.object({
 });
 export const buildLogUpdateSchema = buildLogCreateSchema.partial();
 
+export const projectPhotoCreateSchema = z.object({
+  caption: z.string().optional(),
+});
+export const projectPhotoUpdateSchema = z.object({
+  caption: z.string().nullable(),
+});
+
 export const supplyCreateSchema = z.object({
   name: z.string().min(1),
   category: z.enum(SUPPLY_CATEGORIES).optional(),
