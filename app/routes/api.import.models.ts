@@ -1,7 +1,7 @@
-import { sql } from "drizzle-orm";
 import { db } from "../db/client.server";
 import { models } from "../db/schema";
 import { readUploadedRows, type ImportResult } from "../lib/csv.server";
+import { findDuplicateModel } from "../lib/modelDuplicates.server";
 import { isHttpUrl } from "../lib/schemas";
 
 /** Import models from CSV/JSON. Columns: manufacturerId, kitNumber, name,
@@ -42,13 +42,7 @@ export async function action({ request }: { request: Request }) {
       }
 
       const mfrId = Number(row.manufacturerId);
-      const existing = db
-        .select()
-        .from(models)
-        .where(sql`${models.manufacturerId} = ${mfrId} AND ${models.kitNumber} = ${row.kitNumber}`)
-        .get();
-
-      if (existing) {
+      if (findDuplicateModel(mfrId, String(row.kitNumber))) {
         result.skipped++;
         continue;
       }

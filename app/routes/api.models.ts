@@ -4,6 +4,7 @@ import { models, manufacturers, ownedModels, tags, modelTags } from "../db/schem
 import { modelCreateSchema } from "../lib/schemas";
 import { parseBody } from "../lib/validate.server";
 import { attachTags } from "../lib/modelTags.server";
+import { duplicateModelConflict, findDuplicateModel } from "../lib/modelDuplicates.server";
 
 export async function loader({ request }: { request: Request }) {
   const url = new URL(request.url);
@@ -81,6 +82,10 @@ export async function loader({ request }: { request: Request }) {
 export async function action({ request }: { request: Request }) {
   const body = parseBody(modelCreateSchema, await request.json());
   const { tagNames, ...modelData } = body;
+  const existing = findDuplicateModel(modelData.manufacturerId, modelData.kitNumber);
+  if (existing) {
+    return duplicateModelConflict(existing);
+  }
   const [row] = await db
     .insert(models)
     .values({ ...modelData, source: modelData.source ?? "manual" })

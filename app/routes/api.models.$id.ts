@@ -17,6 +17,7 @@ import { paintAvailability } from "../lib/paintAvailability";
 import { resolveCoverPhotoUrls } from "../lib/coverPhotos.server";
 import { notFound, noContent, idParam } from "../lib/api.server";
 import { attachTags } from "../lib/modelTags.server";
+import { duplicateModelConflict, findDuplicateModel } from "../lib/modelDuplicates.server";
 
 export async function loader({ params }: { params: { id: string } }) {
   const id = idParam(params);
@@ -83,6 +84,20 @@ export async function action({ request, params }: { request: Request; params: { 
   if (request.method === "PATCH") {
     const body = parseBody(modelUpdateSchema, await request.json());
     const { tagNames, ...modelData } = body;
+    if (modelData.manufacturerId !== undefined || modelData.kitNumber !== undefined) {
+      const current = db.select().from(models).where(eq(models.id, id)).get();
+      if (!current) {
+        return notFound();
+      }
+      const existing = findDuplicateModel(
+        modelData.manufacturerId ?? current.manufacturerId,
+        modelData.kitNumber ?? current.kitNumber,
+        id,
+      );
+      if (existing) {
+        return duplicateModelConflict(existing);
+      }
+    }
     const [row] = await db
       .update(models)
       .set({ ...modelData, updatedAt: new Date().toISOString() })
