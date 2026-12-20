@@ -109,6 +109,7 @@ export const ownedModelCreateSchema = z.object({
   purchasePrice: z.number().nonnegative().optional(),
   notes: z.string().optional(),
 });
+export const ownedModelUpdateSchema = partialWithoutDefaults(ownedModelCreateSchema);
 
 export const paintInventoryCreateSchema = z.object({
   paintId: z.number().int().positive(),

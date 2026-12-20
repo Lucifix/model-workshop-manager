@@ -5,6 +5,16 @@ function toastError(err: unknown) {
   toast.error(err instanceof Error ? err.message : "Something went wrong");
 }
 
+// A 409 carries a message written for the user (e.g. which kit is already in
+// the catalog); every other failure keeps the generic fallback.
+async function conflictMessage(res: Response, fallback: string): Promise<string> {
+  if (res.status !== 409) {
+    return fallback;
+  }
+  const body = (await res.json().catch(() => null)) as { message?: string } | null;
+  return body?.message ?? fallback;
+}
+
 async function apiFetch<T>(path: string): Promise<T> {
   const res = await fetch(`/api${path}`);
   if (res.status === 401 && path !== "/auth/me") {
@@ -567,7 +577,7 @@ export function useCreateModel() {
         body: JSON.stringify(data),
       });
       if (!res.ok) {
-        throw new Error("Failed to create model");
+        throw new Error(await conflictMessage(res, "Failed to create model"));
       }
       return res.json() as Promise<{ id: number; name: string; kitNumber: string }>;
     },
@@ -591,7 +601,7 @@ export function useUpdateModel() {
         body: JSON.stringify(data),
       });
       if (!res.ok) {
-        throw new Error("Failed to update model");
+        throw new Error(await conflictMessage(res, "Failed to update model"));
       }
       return res.json();
     },
