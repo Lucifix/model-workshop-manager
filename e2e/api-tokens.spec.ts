@@ -3,6 +3,7 @@ import { E2E_PASSWORD } from "../playwright.config";
 
 async function createToken(page: Page, name: string, access: "Read-only" | "Read & write") {
   await page.goto("/settings");
+  await page.getByRole("button", { name: "New token", exact: true }).click();
   await page.getByLabel("Name", { exact: true }).fill(name);
   await page.getByLabel("Access").selectOption({ label: access });
   await page.getByLabel("Expires after").selectOption({ label: "30 days" });
