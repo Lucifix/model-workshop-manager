@@ -7,7 +7,8 @@ test.beforeEach(async ({ page }) => {
 test("can change the display currency and have it persist across reloads", async ({ page }) => {
   await page.getByRole("link", { name: "Settings", exact: true }).click();
 
-  const select = page.locator("select");
+  // Labelled, because Settings has more than one dropdown (the API token form).
+  const select = page.getByLabel("Display currency");
   const original = await select.inputValue();
   const next = original === "EUR" ? "GBP" : "EUR";
 
@@ -19,11 +20,11 @@ test("can change the display currency and have it persist across reloads", async
   await expect(saveButton).toBeDisabled();
 
   await page.reload();
-  await expect(page.locator("select")).toHaveValue(next);
+  await expect(page.getByLabel("Display currency")).toHaveValue(next);
 
   // Restore the original value so other tests relying on currency formatting
   // aren't affected.
-  await page.locator("select").selectOption(original);
+  await page.getByLabel("Display currency").selectOption(original);
   await page.getByRole("button", { name: "Save currency" }).click();
 });
 

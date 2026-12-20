@@ -53,10 +53,15 @@ test.describe.serial("first-run setup and password change", () => {
     await otherPage.getByRole("heading", { name: "Workshop", exact: true }).waitFor();
 
     await page.getByRole("link", { name: "Settings", exact: true }).click();
-    await page.locator('input[autocomplete="current-password"]').fill(PASSWORD);
-    await page.locator('input[autocomplete="new-password"]').fill(NEW_PASSWORD);
-    await page.locator('input[autocomplete="new-password"]').nth(1).fill(NEW_PASSWORD);
-    await page.getByRole("button", { name: "Update account" }).click();
+    // Scoped to the Account form: the API token form on the same page has
+    // its own current-password field.
+    const accountForm = page
+      .locator("form")
+      .filter({ has: page.getByRole("button", { name: "Update account" }) });
+    await accountForm.locator('input[autocomplete="current-password"]').fill(PASSWORD);
+    await accountForm.locator('input[autocomplete="new-password"]').fill(NEW_PASSWORD);
+    await accountForm.locator('input[autocomplete="new-password"]').nth(1).fill(NEW_PASSWORD);
+    await accountForm.getByRole("button", { name: "Update account" }).click();
 
     // The change-credential mutation reloads this tab itself. Waiting for
     // the Login heading specifically, not just any username-autocomplete

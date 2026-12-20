@@ -100,6 +100,20 @@ app.use(
   rateLimit({ windowMs: 60 * 1000, max: 5, standardHeaders: true, legacyHeaders: false }),
 );
 
+// Creating a token checks the password, so it's another place to guess one
+// from inside a session (e.g. a copied cookie). Only failures count, so
+// listing and revoking tokens are never throttled.
+app.use(
+  "/api/auth/tokens",
+  rateLimit({
+    windowMs: 60 * 1000,
+    max: 5,
+    skipSuccessfulRequests: true,
+    standardHeaders: true,
+    legacyHeaders: false,
+  }),
+);
+
 // No favicon.ico file is shipped (favicon.svg is linked in app/root.tsx) —
 // short-circuit browsers' automatic probe so it doesn't fall through to the
 // React Router document handler and log as a routing error.
