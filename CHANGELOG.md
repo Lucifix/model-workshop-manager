@@ -4,6 +4,28 @@ Notable changes per release. Docker images are published for every tag as
 `ghcr.io/lucifix/model-workshop-manager:<version>` (and on Docker Hub); pin one with
 `APP_IMAGE_TAG` in `.env`.
 
+## [1.2.0] — 2026-12-20
+
+API tokens for scripts and other tools, plus two fixes to how kits are stored. **Back up before
+upgrading:** this release adds a database table (created automatically on start), and going back
+to `1.1.0` afterwards isn't supported.
+
+- **API tokens** — scripts and integrations (for example an MCP server) can now use the API with a
+  token instead of your login. Create one under **Settings → API tokens**: read-only or read &
+  write, expiring after 30 days, 90 days, 1 year or never, and revocable at any time. A token
+  reaches your catalog, inventory, builds and lists, never your account, backups or settings. Only
+  a hash is stored, and the token is shown once. Restoring a backup or running `auth:reset`
+  revokes all tokens; changing your password doesn't. See the README's "API tokens" section
+  (#51, toward #48). The API itself isn't documented as a stable contract yet. That comes with
+  the OpenAPI spec, and until then endpoints may still change.
+- **Edit owned model entries** — `PATCH /api/inventory/models/:id` updates an entry in place and
+  keeps its id. Any request other than `PATCH` or `DELETE` now gets `405`; before, it deleted the
+  entry (#34, #50).
+- **No more duplicate kits** — adding or editing a model is refused when that manufacturer already
+  has a kit with the same number, ignoring upper/lower case and extra spaces. The API returns
+  `409` with the existing model's id, and the app shows which kit it is. CSV/JSON import uses the
+  same rule, so it now also skips `mm-123` when `MM-123` exists (#50).
+
 ## [1.1.0] — 2026-12-03
 
 Security fixes in runtime dependencies, plus one small feature. Upgrading is recommended for anyone
@@ -36,5 +58,6 @@ First tagged release.
   optional nightly snapshot sidecar.
 - **Installable PWA** on phone and desktop.
 
+[1.2.0]: https://github.com/Lucifix/model-workshop-manager/releases/tag/v1.2.0
 [1.1.0]: https://github.com/Lucifix/model-workshop-manager/releases/tag/v1.1.0
 [1.0.0]: https://github.com/Lucifix/model-workshop-manager/releases/tag/v1.0.0
