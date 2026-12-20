@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "../db/client.server";
 import { authCredential } from "../db/schema";
 import { hashPassword, verifyPassword } from "../lib/passwordHash.server";
-import { parseBody } from "../lib/validate.server";
+import { parseBody, readJson } from "../lib/validate.server";
 import { badRequest, methodNotAllowed, notFound } from "../lib/api.server";
 
 const credentialUpdateSchema = z.object({
@@ -21,7 +21,7 @@ export async function action({ request }: { request: Request }) {
     return methodNotAllowed();
   }
 
-  const body = parseBody(credentialUpdateSchema, await request.json());
+  const body = parseBody(credentialUpdateSchema, await readJson(request));
 
   const credential = db.select().from(authCredential).get();
   if (!credential) {

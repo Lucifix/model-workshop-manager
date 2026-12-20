@@ -2,8 +2,8 @@ import { eq } from "drizzle-orm";
 import { db } from "../db/client.server";
 import { supplies } from "../db/schema";
 import { supplyUpdateSchema } from "../lib/schemas";
-import { parseBody } from "../lib/validate.server";
-import { notFound, noContent, idParam } from "../lib/api.server";
+import { parseBody, readJson } from "../lib/validate.server";
+import { notFound, noContent, idParam, methodNotAllowed } from "../lib/api.server";
 
 export async function loader({ params }: { params: { id: string } }) {
   const id = idParam(params);
@@ -18,7 +18,7 @@ export async function action({ request, params }: { request: Request; params: { 
   const id = idParam(params);
 
   if (request.method === "PATCH") {
-    const body = parseBody(supplyUpdateSchema, await request.json());
+    const body = parseBody(supplyUpdateSchema, await readJson(request));
     const [row] = await db
       .update(supplies)
       .set({ ...body, updatedAt: new Date().toISOString() })
@@ -35,5 +35,5 @@ export async function action({ request, params }: { request: Request; params: { 
     return noContent();
   }
 
-  return new Response("Method Not Allowed", { status: 405 });
+  return methodNotAllowed(["GET", "HEAD", "PATCH", "DELETE"]);
 }

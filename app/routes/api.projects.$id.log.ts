@@ -1,20 +1,26 @@
 import { eq } from "drizzle-orm";
 import { db } from "../db/client.server";
-import { buildLogEntries } from "../db/schema";
+import { buildLogEntries, projects } from "../db/schema";
 import { buildLogCreateSchema } from "../lib/schemas";
-import { parseBody } from "../lib/validate.server";
-import { idParam } from "../lib/api.server";
+import { parseBody, readJson } from "../lib/validate.server";
+import { idParam, methodNotAllowed } from "../lib/api.server";
+import { requireRow } from "../lib/references.server";
 
 export async function loader({ params }: { params: { id: string } }) {
   const id = idParam(params);
+  requireRow(projects, id);
   return Response.json(
     db.select().from(buildLogEntries).where(eq(buildLogEntries.projectId, id)).all(),
   );
 }
 
 export async function action({ request, params }: { request: Request; params: { id: string } }) {
+  if (request.method !== "POST") {
+    return methodNotAllowed(["GET", "HEAD", "POST"]);
+  }
   const id = idParam(params);
-  const body = parseBody(buildLogCreateSchema, await request.json());
+  requireRow(projects, id);
+  const body = parseBody(buildLogCreateSchema, await readJson(request));
   const [row] = await db
     .insert(buildLogEntries)
     .values({ ...body, projectId: id })

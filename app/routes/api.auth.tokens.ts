@@ -3,7 +3,7 @@ import { authCredential } from "../db/schema";
 import { createApiToken, listApiTokens } from "../lib/apiTokens.server";
 import { verifyPassword } from "../lib/passwordHash.server";
 import { apiTokenCreateSchema } from "../lib/schemas";
-import { parseBody } from "../lib/validate.server";
+import { parseBody, readJson } from "../lib/validate.server";
 import { badRequest, methodNotAllowed, notFound } from "../lib/api.server";
 
 export async function loader() {
@@ -19,7 +19,7 @@ export async function action({ request }: { request: Request }) {
     return methodNotAllowed();
   }
 
-  const { currentPassword, ...input } = parseBody(apiTokenCreateSchema, await request.json());
+  const { currentPassword, ...input } = parseBody(apiTokenCreateSchema, await readJson(request));
 
   const credential = db.select().from(authCredential).get();
   if (!credential) {

@@ -1,20 +1,20 @@
 import { eq, and, or, like, inArray, notInArray, sql } from "drizzle-orm";
 import { db } from "../db/client.server";
 import { paints, paintInventory, manufacturers } from "../db/schema";
-import { paintCreateSchema } from "../lib/schemas";
-import { parseBody } from "../lib/validate.server";
-
-const DEFAULT_PAGE_SIZE = 60;
-const MAX_PAGE_SIZE = 200;
+import { paintCreateSchema, paintListQuerySchema, PAINTS_DEFAULT_PAGE_SIZE } from "../lib/schemas";
+import { parseBody, readJson, parseQuery } from "../lib/validate.server";
+import { methodNotAllowed } from "../lib/api.server";
+import { requireReference } from "../lib/references.server";
 
 export async function loader({ request }: { request: Request }) {
-  const url = new URL(request.url);
-  const q = url.searchParams.get("q") ?? undefined;
-  const manufacturerId = url.searchParams.get("manufacturerId") ?? undefined;
-  const type = url.searchParams.get("type") ?? undefined;
-  const status = url.searchParams.get("status") ?? undefined;
-  const limitRaw = url.searchParams.get("limit") ?? undefined;
-  const offsetRaw = url.searchParams.get("offset") ?? undefined;
+  const {
+    q,
+    manufacturerId,
+    type,
+    status,
+    limit = PAINTS_DEFAULT_PAGE_SIZE,
+    offset = 0,
+  } = parseQuery(paintListQuerySchema, request);
 
   const conditions = [];
   if (q?.trim()) {
@@ -22,7 +22,7 @@ export async function loader({ request }: { request: Request }) {
     conditions.push(or(like(paints.name, needle), like(paints.productCode, needle)));
   }
   if (manufacturerId) {
-    conditions.push(eq(paints.manufacturerId, Number(manufacturerId)));
+    conditions.push(eq(paints.manufacturerId, manufacturerId));
   }
   if (type) {
     conditions.push(eq(paints.type, type));
@@ -42,8 +42,6 @@ export async function loader({ request }: { request: Request }) {
   }
 
   const where = conditions.length > 0 ? and(...conditions) : undefined;
-  const limit = Math.min(Math.max(Number(limitRaw) || DEFAULT_PAGE_SIZE, 1), MAX_PAGE_SIZE);
-  const offset = Math.max(Number(offsetRaw) || 0, 0);
 
   const page = db
     .select({ paint: paints, manufacturer: manufacturers })
@@ -79,7 +77,11 @@ export async function loader({ request }: { request: Request }) {
 }
 
 export async function action({ request }: { request: Request }) {
-  const body = parseBody(paintCreateSchema, await request.json());
+  if (request.method !== "POST") {
+    return methodNotAllowed(["GET", "HEAD", "POST"]);
+  }
+  const body = parseBody(paintCreateSchema, await readJson(request));
+  requireReference(manufacturers, body.manufacturerId, "manufacturer_not_found");
   const [row] = await db
     .insert(paints)
     .values({ ...body, source: body.source ?? "manual" })

@@ -14,8 +14,14 @@ export function conflict(error: string, message?: string, extra?: Record<string,
   return Response.json({ error, message, ...extra }, { status: 409 });
 }
 
-export function methodNotAllowed() {
-  return new Response("Method Not Allowed", { status: 405 });
+/** 405 with the Allow header RFC 9110 asks for: every method the route
+ * answers, loader methods (GET, HEAD) included. */
+export function methodNotAllowed(allow?: string[]) {
+  const headers = new Headers();
+  if (allow) {
+    headers.set("Allow", allow.join(", "));
+  }
+  return Response.json({ error: "method_not_allowed" }, { status: 405, headers });
 }
 
 // Rejects non-numeric/negative/non-integer ids up front instead of letting

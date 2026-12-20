@@ -4,7 +4,7 @@ import { db } from "../db/client.server";
 import { authCredential } from "../db/schema";
 import { checkCredentials } from "../lib/auth.server";
 import { SESSION_MAX_AGE_MS, getSession, sessionStorage } from "../lib/session.server";
-import { parseBody } from "../lib/validate.server";
+import { parseBody, readJson } from "../lib/validate.server";
 
 const loginSchema = z.object({
   username: z.string().min(1),
@@ -12,7 +12,7 @@ const loginSchema = z.object({
 });
 
 export async function action({ request }: { request: Request }) {
-  const body = parseBody(loginSchema, await request.json());
+  const body = parseBody(loginSchema, await readJson(request));
 
   if (!(await checkCredentials(body.username, body.password))) {
     return Response.json({ error: "invalid_credentials" }, { status: 401 });

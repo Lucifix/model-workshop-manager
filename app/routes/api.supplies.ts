@@ -1,16 +1,14 @@
 import { eq, and, like } from "drizzle-orm";
 import { db } from "../db/client.server";
 import { supplies } from "../db/schema";
-import { supplyCreateSchema } from "../lib/schemas";
-import { parseBody } from "../lib/validate.server";
+import { supplyCreateSchema, supplyListQuerySchema } from "../lib/schemas";
+import { parseBody, readJson, parseQuery } from "../lib/validate.server";
+import { methodNotAllowed } from "../lib/api.server";
 
 const LOW_STOCK_THRESHOLD = 1;
 
 export async function loader({ request }: { request: Request }) {
-  const url = new URL(request.url);
-  const q = url.searchParams.get("q") ?? undefined;
-  const category = url.searchParams.get("category") ?? undefined;
-  const lowStock = url.searchParams.get("lowStock") ?? undefined;
+  const { q, category, lowStock } = parseQuery(supplyListQuerySchema, request);
 
   const conditions = [];
   if (q?.trim()) {
@@ -30,7 +28,10 @@ export async function loader({ request }: { request: Request }) {
 }
 
 export async function action({ request }: { request: Request }) {
-  const body = parseBody(supplyCreateSchema, await request.json());
+  if (request.method !== "POST") {
+    return methodNotAllowed(["GET", "HEAD", "POST"]);
+  }
+  const body = parseBody(supplyCreateSchema, await readJson(request));
   const [row] = await db.insert(supplies).values(body).returning();
   return Response.json(row, { status: 201 });
 }

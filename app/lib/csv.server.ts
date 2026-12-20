@@ -47,7 +47,14 @@ export interface ImportResult {
 export async function readUploadedRows(
   request: Request,
 ): Promise<{ rows: any[]; error?: Response }> {
-  const formData = await request.formData();
+  // Both formData() and JSON.parse() throw on malformed input; that's the
+  // caller's mistake, so it's a 400, not an unhandled 500.
+  let formData: FormData;
+  try {
+    formData = await request.formData();
+  } catch {
+    return { rows: [], error: Response.json({ error: "no_file" }, { status: 400 }) };
+  }
   const file = formData.get("file");
   if (!(file instanceof File)) {
     return { rows: [], error: Response.json({ error: "no_file" }, { status: 400 }) };
@@ -56,7 +63,12 @@ export async function readUploadedRows(
   const content = await file.text();
 
   if (file.name.endsWith(".json")) {
-    const parsed = JSON.parse(content);
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(content);
+    } catch {
+      parsed = undefined;
+    }
     if (!Array.isArray(parsed)) {
       return { rows: [], error: Response.json({ error: "invalid_json_format" }, { status: 400 }) };
     }

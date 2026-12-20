@@ -119,5 +119,7 @@ export default [
     route("api/export/models", "routes/api.export.models.ts"),
     route("api/export/manufacturers", "routes/api.export.manufacturers.ts"),
     route("api/export/all", "routes/api.export.all.ts"),
+
+    route("api/openapi.json", "routes/api.openapi.ts"),
   ]),
 ] satisfies RouteConfig;

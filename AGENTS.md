@@ -56,6 +56,7 @@ build, and older Node versions fail _silently_ rather than erroring.
   [playwright.config.ts](playwright.config.ts)). They need browsers
   installed once via `npx playwright install chromium`; CI
   (`.github/workflows/e2e.yml`) handles that itself.
+- OpenAPI: `npm run openapi` rewrites `docs/openapi.json` (see Conventions).
 - Build: `npm run build` (`react-router build` — emits `build/client` and
   `build/server`). Typecheck: `npm run typecheck` (`react-router typegen`
   then `tsc -b`).
@@ -83,8 +84,26 @@ build, and older Node versions fail _silently_ rather than erroring.
   for a worked example). Route handlers should depend only on the interface,
   never a concrete provider. Follow this shape for any new pluggable or
   optional-integration feature, AI-related or not.
-- **Request validation**: parse bodies with Zod schemas via `parseBody()` in
+- **Request validation**: parse bodies with `parseBody(schema, await readJson(request))`
+  and query strings with `parseQuery()`, both in
   [app/lib/validate.server.ts](app/lib/validate.server.ts), not ad hoc checks.
+  An action answers only the methods it handles and returns
+  `methodNotAllowed([...])` for the rest; an action-only route also exports a
+  `loader` that does the same, so a GET is a 405 too. A body field that points
+  at another row goes through `requireReference()`
+  ([app/lib/references.server.ts](app/lib/references.server.ts)), so a bad id
+  is a 400 rather than a foreign-key 500.
+- **The data API has an OpenAPI spec.** Every route in the token group
+  (`api.data.ts`, below) is listed in
+  [app/lib/openapi.server.ts](app/lib/openapi.server.ts), with response shapes in
+  [app/lib/apiResponses.server.ts](app/lib/apiResponses.server.ts). Adding or
+  changing one of those routes means updating that list, adding a call to
+  [app/lib/openapi.contract.test.ts](app/lib/openapi.contract.test.ts), and
+  running `npm run openapi` to rewrite the committed
+  [docs/openapi.json](docs/openapi.json). The contract test fails if a route,
+  method, status code or response field is missing from the spec, or if the
+  committed file is stale. A breaking change to these routes goes in the
+  changelog.
 - **Auth is default-deny.** Every `/api/*` route in
   [app/routes.ts](app/routes.ts) is nested under one of two guarded layouts,
   except the four public ones (health, login, me, setup):

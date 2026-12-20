@@ -5,7 +5,7 @@ import { notFound, badRequest, idParam } from "../lib/api.server";
 import { providers } from "../lib/catalogProviders.server";
 import { modelImageImportSchema } from "../lib/schemas";
 import { IMAGE_UPLOAD_TYPES, saveRemoteImage, saveUploadedFile } from "../lib/upload.server";
-import { parseBody } from "../lib/validate.server";
+import { parseBody, readJson } from "../lib/validate.server";
 
 // Two ways in, both ending up as a file under UPLOAD_DIR:
 // - multipart: a personal photo of the box/kit.
@@ -22,7 +22,7 @@ export async function action({ request, params }: { request: Request; params: { 
 
   let imageUrl: string;
   if (request.headers.get("content-type")?.includes("application/json")) {
-    const { url } = parseBody(modelImageImportSchema, await request.json());
+    const { url } = parseBody(modelImageImportSchema, await readJson(request));
     const vouched = Object.values(providers).some((p) => p.ownsImageUrl?.(url) === true);
     if (!vouched) {
       return badRequest("unknown_image_source");

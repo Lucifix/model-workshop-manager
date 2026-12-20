@@ -9,8 +9,9 @@ import {
   shoppingListItems,
 } from "../db/schema";
 import { paintUpdateSchema } from "../lib/schemas";
-import { parseBody } from "../lib/validate.server";
-import { notFound, noContent, conflict, idParam } from "../lib/api.server";
+import { parseBody, readJson } from "../lib/validate.server";
+import { notFound, noContent, conflict, idParam, methodNotAllowed } from "../lib/api.server";
+import { requireReference } from "../lib/references.server";
 
 export async function loader({ params }: { params: { id: string } }) {
   const id = idParam(params);
@@ -31,7 +32,8 @@ export async function action({ request, params }: { request: Request; params: { 
   const id = idParam(params);
 
   if (request.method === "PATCH") {
-    const body = parseBody(paintUpdateSchema, await request.json());
+    const body = parseBody(paintUpdateSchema, await readJson(request));
+    requireReference(manufacturers, body.manufacturerId, "manufacturer_not_found");
     const [row] = await db
       .update(paints)
       .set({ ...body, updatedAt: new Date().toISOString() })
@@ -89,5 +91,5 @@ export async function action({ request, params }: { request: Request; params: { 
     return noContent();
   }
 
-  return new Response("Method Not Allowed", { status: 405 });
+  return methodNotAllowed(["GET", "HEAD", "PATCH", "DELETE"]);
 }

@@ -1,13 +1,19 @@
 import { eq } from "drizzle-orm";
 import { db } from "../db/client.server";
-import { projectPaints } from "../db/schema";
+import { projectPaints, paints, projects } from "../db/schema";
 import { projectPaintCreateSchema } from "../lib/schemas";
-import { parseBody } from "../lib/validate.server";
-import { conflict, idParam } from "../lib/api.server";
+import { parseBody, readJson } from "../lib/validate.server";
+import { conflict, idParam, methodNotAllowed } from "../lib/api.server";
+import { requireReference, requireRow } from "../lib/references.server";
 
 export async function action({ request, params }: { request: Request; params: { id: string } }) {
+  if (request.method !== "POST") {
+    return methodNotAllowed(["POST"]);
+  }
   const id = idParam(params);
-  const body = parseBody(projectPaintCreateSchema, await request.json());
+  requireRow(projects, id);
+  const body = parseBody(projectPaintCreateSchema, await readJson(request));
+  requireReference(paints, body.paintId, "paint_not_found");
 
   const existing = db
     .select()
@@ -24,4 +30,10 @@ export async function action({ request, params }: { request: Request; params: { 
     .values({ ...body, projectId: id })
     .returning();
   return Response.json(row, { status: 201 });
+}
+
+/** No GET here — without a loader React Router would answer a GET with a
+ * 400, which reads as a bad request rather than the wrong method. */
+export function loader() {
+  return methodNotAllowed(["POST"]);
 }

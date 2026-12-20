@@ -17,6 +17,7 @@
     "db:seed": "tsx app/db/seed.server.ts",
     "auth:reset": "tsx app/db/resetCredential.server.ts",
     "import:miniature-paints": "tsx app/scripts/importMiniaturePaints.server.ts",
+    "openapi": "tsx app/scripts/writeOpenApi.server.ts",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "fmt": "oxfmt",
@@ -29,6 +30,7 @@
     "better-sqlite3": "^13.0.3",
     "compression": "^1.8.2",
     "drizzle-orm": "^0.45.2",
+    "drizzle-zod": "^0.8.3",
     "express": "^5.2.1",
     "express-rate-limit": "^8.7.0",
     "isbot": "^5",
@@ -40,6 +42,7 @@
     "sonner": "^2.0.8",
     "tar": "^8.1.1",
     "zod": "^4.6.6",
+    "zod-openapi": "^6.0.3",
     "zxing-wasm": "^3.1.4"
   },
   "devDependencies": {

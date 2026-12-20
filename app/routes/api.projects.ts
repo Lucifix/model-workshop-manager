@@ -1,13 +1,14 @@
 import { eq } from "drizzle-orm";
 import { db } from "../db/client.server";
 import { projects, models } from "../db/schema";
-import { projectCreateSchema } from "../lib/schemas";
-import { parseBody } from "../lib/validate.server";
+import { projectCreateSchema, projectListQuerySchema } from "../lib/schemas";
+import { parseBody, readJson, parseQuery } from "../lib/validate.server";
 import { resolveCoverPhotoUrls } from "../lib/coverPhotos.server";
+import { methodNotAllowed } from "../lib/api.server";
+import { requireReference } from "../lib/references.server";
 
 export async function loader({ request }: { request: Request }) {
-  const url = new URL(request.url);
-  const status = url.searchParams.get("status") ?? undefined;
+  const { status } = parseQuery(projectListQuerySchema, request);
 
   let rows = db
     .select({ project: projects, model: models })
@@ -25,7 +26,11 @@ export async function loader({ request }: { request: Request }) {
 }
 
 export async function action({ request }: { request: Request }) {
-  const body = parseBody(projectCreateSchema, await request.json());
+  if (request.method !== "POST") {
+    return methodNotAllowed(["GET", "HEAD", "POST"]);
+  }
+  const body = parseBody(projectCreateSchema, await readJson(request));
+  requireReference(models, body.modelId, "model_not_found");
   const [row] = await db.insert(projects).values(body).returning();
   return Response.json(row, { status: 201 });
 }

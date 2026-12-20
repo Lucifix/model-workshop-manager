@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { db } from "../db/client.server";
 import { appSettings } from "../db/schema";
 import { settingsUpdateSchema } from "../lib/schemas";
-import { parseBody } from "../lib/validate.server";
+import { parseBody, readJson } from "../lib/validate.server";
 
 // Single-row table (id 1) — this is a single-user app, so app-wide config
 // doesn't need a real settings key or a user to hang off of.
@@ -21,7 +21,7 @@ export async function loader() {
 }
 
 export async function action({ request }: { request: Request }) {
-  const body = parseBody(settingsUpdateSchema, await request.json());
+  const body = parseBody(settingsUpdateSchema, await readJson(request));
   getOrCreateSettings();
   const [row] = await db
     .update(appSettings)

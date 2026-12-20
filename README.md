@@ -231,6 +231,20 @@ curl -H "Authorization: Bearer mwm_…" http://localhost:3000/api/models
   can be read by anyone on the same network, just like the login cookie, so the advice above
   (LAN/VPN only, HTTPS if you can) applies to tokens too.
 
+### API reference (OpenAPI)
+
+Every endpoint a token can reach is described in an OpenAPI 3.1 file: what to send, what comes
+back, and which errors to expect. Load it into a tool like Swagger UI or Postman, or generate a
+client from it.
+
+- [`docs/openapi.json`](docs/openapi.json) in this repo, for the latest code.
+- `/api/openapi.json` on your own install, for exactly the version you're running. It needs a
+  token or the browser login, like the rest of the API.
+
+The spec follows the app's version. Breaking changes to the API are listed in the
+[changelog](CHANGELOG.md). Errors are JSON with an `error` code, for example `not_found`,
+`validation_error`, or `invalid_token`.
+
 ## Backup & restore
 
 Three ways to get a backup, easiest first: the **Backups tab** in the app (create, list,
