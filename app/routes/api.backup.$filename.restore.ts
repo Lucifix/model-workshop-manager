@@ -5,6 +5,7 @@ import { UPLOAD_DIR } from "../lib/upload.server";
 import { badRequest, notFound, methodNotAllowed } from "../lib/api.server";
 import { isValidFilename } from "../lib/backupFile.server";
 import { InvalidBackupArchiveError, extractBackupArchive } from "../lib/backupArchive.server";
+import { clearApiTokensInStagedDatabase } from "../lib/apiTokens.server";
 
 const BACKUP_DIR = process.env.BACKUP_DIR ?? "./backups";
 const DATA_DIR = process.env.DATA_DIR ?? "./data";
@@ -47,6 +48,18 @@ export async function action({
   }
 
   const { stagingDir, payloadRoot } = extracted;
+
+  // Before anything is swapped, so a failure here leaves the live data untouched.
+  try {
+    clearApiTokensInStagedDatabase(join(payloadRoot, "database"));
+  } catch (err) {
+    rmSync(stagingDir, { recursive: true, force: true });
+    if (err instanceof InvalidBackupArchiveError) {
+      return badRequest("invalid_archive", { message: err.message });
+    }
+    throw err;
+  }
+
   try {
     const ts = new Date().toISOString().replace(/[:.]/g, "-");
     sqlite.close();

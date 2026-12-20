@@ -1,5 +1,6 @@
 import { db } from "./client.server";
-import { authCredential } from "./schema";
+import { apiTokens, authCredential } from "./schema";
+import { runMigrations } from "./migrate.server";
 
 // Forgot-password path for a single-user app with no email service — the
 // standard answer for this class of self-hosted tool (Immich, Nextcloud,
@@ -10,11 +11,23 @@ import { authCredential } from "./schema";
 // AUTH_PASSWORD are still set in .env, quietly re-seeds the old login from
 // them instead. Requires host/container shell access, which is the right
 // bar: unlike an env var, there's no standing backdoor left behind.
+//
+// API tokens go too: a reset is also what you run when the login itself may
+// be compromised, and tokens are the one kind of access that otherwise
+// survives a credential change.
 function resetCredential() {
-  db.delete(authCredential).run();
+  // The server applies migrations on boot, but this can run against a
+  // database the upgraded server hasn't opened yet — make sure the token
+  // table exists before clearing it.
+  runMigrations();
+  db.transaction((tx) => {
+    tx.delete(authCredential).run();
+    tx.delete(apiTokens).run();
+  });
 }
 
 resetCredential();
+console.log("All API tokens revoked.");
 
 if (process.env.AUTH_USERNAME && process.env.AUTH_PASSWORD) {
   console.log(

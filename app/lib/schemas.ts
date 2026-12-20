@@ -6,6 +6,7 @@ import {
   PAINT_PURPOSES,
   SUPPLY_CATEGORIES,
   CURRENCIES,
+  API_TOKEN_ACCESS,
 } from "../db/schema.js";
 
 // z.string().url() accepts any scheme, including javascript:/data:/file: —
@@ -179,3 +180,12 @@ export const settingsSchema = z.object({
   upcItemDbEnabled: z.boolean(),
 });
 export const settingsUpdateSchema = settingsSchema.partial();
+
+export const apiTokenCreateSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  access: z.enum(API_TOKEN_ACCESS),
+  // null = never expires. A fixed set rather than any number keeps the
+  // Settings choices and what the API accepts the same.
+  expiresInDays: z.union([z.literal(30), z.literal(90), z.literal(365), z.null()]),
+  currentPassword: z.string().min(1),
+});

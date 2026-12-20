@@ -396,3 +396,23 @@ export const authCredential = sqliteTable("auth_credential", {
     .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`),
   ...timestamps,
 });
+
+export const API_TOKEN_ACCESS = ["read", "write"] as const;
+
+/** Bearer tokens for outside tools — see lib/apiTokens.server.ts. Only a
+ * SHA-256 hash of each token is stored; the token itself is shown once at
+ * creation and never again. Revoking deletes the row. */
+export const apiTokens = sqliteTable("api_tokens", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  name: text("name").notNull(),
+  tokenHash: text("token_hash").notNull().unique(),
+  // Lets the Settings list tell tokens apart without storing anything that
+  // would help reconstruct one.
+  lastFour: text("last_four").notNull(),
+  access: text("access", { enum: API_TOKEN_ACCESS }).notNull(),
+  expiresAt: text("expires_at"),
+  lastUsedAt: text("last_used_at"),
+  createdAt: text("created_at")
+    .notNull()
+    .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`),
+});

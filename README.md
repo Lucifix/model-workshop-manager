@@ -178,7 +178,7 @@ reverse proxy, LAN-only or on a VPN.
 
 - The whole API is protected by default (allow-list of exactly four public paths:
   `/api/health`, `/api/auth/login`, `/api/auth/me`, `/api/auth/setup`) — new routes are guarded
-  automatically.
+  automatically, and need the browser login unless deliberately opened to API tokens (see below).
 - Credentials are one username/password row in the database (no user table — deliberately
   single-user), hashed with scrypt. First visit to a fresh install shows a one-time setup screen
   to create them; `AUTH_USERNAME`/`AUTH_PASSWORD` in `.env` are an optional way to seed that same
@@ -207,6 +207,29 @@ reverse proxy, LAN-only or on a VPN.
 - File uploads are size-capped (25 MB/file) but not otherwise scanned.
 
 </details>
+
+### API tokens
+
+Scripts and other tools (for example an MCP server) can use the API with a token instead of your
+login. Create one under **Settings → API tokens** and send it as a header:
+
+```bash
+curl -H "Authorization: Bearer mwm_…" http://localhost:3000/api/models
+```
+
+- **Read-only** tokens can only read; **read & write** tokens can also add, change and delete.
+- A token reaches your catalog, inventory, builds, shopping list, wishlist, supplies, the
+  dashboard, and import/export. It can **never** reach your account, other tokens, backups,
+  settings, the barcode lookup, or photo and PDF uploads. Those need the browser login.
+- The token is shown once, when you create it. Only a SHA-256 hash is stored, so neither the
+  database nor a backup contains a usable token.
+- Creating a token asks for your password. Tokens expire after the time you choose (30 days,
+  90 days, 1 year, or never), and revoking one takes effect immediately.
+- Changing your password does **not** revoke tokens. Revoke them in Settings. Restoring a backup
+  and `npm run auth:reset` revoke **all** tokens.
+- Only the `Authorization` header is accepted, never a token in the URL. On plain HTTP a token
+  can be read by anyone on the same network, just like the login cookie, so the advice above
+  (LAN/VPN only, HTTPS if you can) applies to tokens too.
 
 ## Backup & restore
 

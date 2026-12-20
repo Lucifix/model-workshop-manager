@@ -85,14 +85,20 @@ build, and older Node versions fail _silently_ rather than erroring.
   optional-integration feature, AI-related or not.
 - **Request validation**: parse bodies with Zod schemas via `parseBody()` in
   [app/lib/validate.server.ts](app/lib/validate.server.ts), not ad hoc checks.
-- **Auth is default-deny.** [server/app.ts](server/app.ts)'s global guard
-  covers every `/api/*` and `/uploads/*` request except the explicit
-  `PUBLIC_PATHS` allow-list in [app/lib/auth.server.ts](app/lib/auth.server.ts)
-  — new API/upload routes are protected automatically. Only add to that set
-  deliberately, and only for routes that genuinely must be reachable
-  pre-login. (UI routes are not server-gated — `app/root.tsx`'s client-side
-  auth check decides whether to render the app or the login screen, same as
-  before the migration.)
+- **Auth is default-deny.** Every `/api/*` route in
+  [app/routes.ts](app/routes.ts) is nested under one of two guarded layouts,
+  except the four public ones (health, login, me, setup):
+  [app/routes/api.protected.ts](app/routes/api.protected.ts) (browser
+  session only) or [app/routes/api.data.ts](app/routes/api.data.ts) (session
+  _or_ an API token, see [app/lib/apiTokens.server.ts](app/lib/apiTokens.server.ts)).
+  Put a new route in the session-only group by default; moving it to the
+  token group is a deliberate choice, and account, token, backup, settings,
+  catalog-lookup and file-upload routes must stay out of it.
+  [app/routes.test.ts](app/routes.test.ts) enforces both rules. `/uploads/*`
+  is served outside React Router and has its own session check in
+  [server/app.ts](server/app.ts). (UI routes are not server-gated —
+  `app/root.tsx`'s client-side auth check decides whether to render the app
+  or the login screen.)
 - **Comments explain _why_, not _what_.** The existing code has no docstrings
   and few comments; the ones present exist to record a non-obvious constraint
   or reason (e.g. why a value is clamped, why an approach was rejected).

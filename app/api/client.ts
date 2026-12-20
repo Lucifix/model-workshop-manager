@@ -125,6 +125,73 @@ export function useChangeCredential() {
   });
 }
 
+// --- API tokens --------------------------------------------------------------
+
+export interface ApiTokenSummary {
+  id: number;
+  name: string;
+  lastFour: string;
+  access: "read" | "write";
+  expiresAt: string | null;
+  lastUsedAt: string | null;
+  createdAt: string;
+}
+
+export function useApiTokens() {
+  return useQuery({
+    queryKey: ["auth", "tokens"],
+    queryFn: () => apiFetch<ApiTokenSummary[]>("/auth/tokens"),
+  });
+}
+
+export function useCreateApiToken() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: {
+      name: string;
+      access: "read" | "write";
+      expiresInDays: 30 | 90 | 365 | null;
+      currentPassword: string;
+    }) => {
+      const res = await fetch("/api/auth/tokens", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(
+          body?.error === "invalid_current_password"
+            ? "Current password is incorrect."
+            : res.status === 429
+              ? "Too many attempts — wait a minute and try again."
+              : "Failed to create token.",
+        );
+      }
+      return res.json() as Promise<ApiTokenSummary & { token: string }>;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["auth", "tokens"] }),
+  });
+}
+
+export function useRevokeApiToken() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const res = await fetch(`/api/auth/tokens/${id}`, { method: "DELETE" });
+      // 404 means it's already gone, which is what revoking wanted anyway.
+      if (!res.ok && res.status !== 404) {
+        throw new Error("Failed to revoke token");
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["auth", "tokens"] });
+      toast.success("Token revoked");
+    },
+    onError: toastError,
+  });
+}
+
 export interface DashboardData {
   totalModelKits: number;
   inProgressCount: number;
