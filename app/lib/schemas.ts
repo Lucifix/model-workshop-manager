@@ -189,3 +189,63 @@ export const apiTokenCreateSchema = z.object({
   expiresInDays: z.union([z.literal(30), z.literal(90), z.literal(365), z.null()]),
   currentPassword: z.string().min(1),
 });
+
+// ---------------------------------------------------------------------------
+// Query strings for the list endpoints. Parsed with parseQuery(), which drops
+// empty values first, so `?q=` still means "no filter" as it always has.
+// Unknown keys are ignored. The OpenAPI spec is generated from these too.
+// ---------------------------------------------------------------------------
+
+const queryId = z.coerce.number().int().positive();
+const queryBoolean = z.enum(["true", "false"]);
+
+export const PAINTS_DEFAULT_PAGE_SIZE = 60;
+export const PAINTS_MAX_PAGE_SIZE = 200;
+
+export const paintListQuerySchema = z.object({
+  q: z.string().optional().meta({ description: "Matches name or product code." }),
+  manufacturerId: queryId.optional(),
+  type: z.string().optional().meta({ description: "Exact paint type, e.g. Acrylic." }),
+  status: z
+    .enum(["all", "owned", "not_owned"])
+    .optional()
+    .meta({ description: "Only paints you own (or don't). Default: all." }),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(PAINTS_MAX_PAGE_SIZE)
+    .optional()
+    .meta({ description: `Page size. Default ${PAINTS_DEFAULT_PAGE_SIZE}.` }),
+  offset: z.coerce.number().int().min(0).optional().meta({ description: "Rows to skip." }),
+});
+
+export const modelListQuerySchema = z.object({
+  q: z.string().optional().meta({ description: "Matches name or kit number, any case." }),
+  manufacturerId: queryId.optional(),
+  scale: z.string().optional().meta({ description: "Exact scale, e.g. 1:72." }),
+  category: z.string().optional(),
+  tag: z.string().optional().meta({ description: "Tag name." }),
+  barcode: z.string().trim().optional().meta({ description: "Exact EAN/UPC." }),
+});
+
+export const paintInventoryListQuerySchema = z.object({
+  status: z.string().optional().meta({ description: "e.g. in_stock, empty, discontinued." }),
+  fillLevel: z.enum(FILL_LEVELS).optional(),
+});
+
+export const projectListQuerySchema = z.object({
+  status: z.enum(PROJECT_STATUSES).optional(),
+});
+
+export const supplyListQuerySchema = z.object({
+  q: z.string().optional().meta({ description: "Matches name." }),
+  category: z.enum(SUPPLY_CATEGORIES).optional(),
+  lowStock: queryBoolean
+    .optional()
+    .meta({ description: "true: only supplies with a quantity of 1 or less." }),
+});
+
+export const shoppingListQuerySchema = z.object({
+  purchased: queryBoolean.optional(),
+});

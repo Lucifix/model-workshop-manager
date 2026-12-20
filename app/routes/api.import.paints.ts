@@ -3,10 +3,14 @@ import { db } from "../db/client.server";
 import { paints } from "../db/schema";
 import { readUploadedRows, type ImportResult } from "../lib/csv.server";
 import { isHttpUrl } from "../lib/schemas";
+import { methodNotAllowed } from "../lib/api.server";
 
 /** Import paints from CSV/JSON. Columns: manufacturerId, productCode, name,
  * type, finish, sizeMl, colorHex, colorFamily, notes. */
 export async function action({ request }: { request: Request }) {
+  if (request.method !== "POST") {
+    return methodNotAllowed(["POST"]);
+  }
   const { rows, error } = await readUploadedRows(request);
   if (error) {
     return error;
@@ -67,4 +71,10 @@ export async function action({ request }: { request: Request }) {
   }
 
   return Response.json(result);
+}
+
+/** No GET here — without a loader React Router would answer a GET with a
+ * 400, which reads as a bad request rather than the wrong method. */
+export function loader() {
+  return methodNotAllowed(["POST"]);
 }

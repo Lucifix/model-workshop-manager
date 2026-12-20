@@ -4,7 +4,7 @@ import { authCredential } from "../db/schema";
 import { hasCredential } from "../lib/credentials.server";
 import { hashPassword } from "../lib/passwordHash.server";
 import { SESSION_MAX_AGE_MS, getSession, sessionStorage } from "../lib/session.server";
-import { parseBody } from "../lib/validate.server";
+import { parseBody, readJson } from "../lib/validate.server";
 import { conflict } from "../lib/api.server";
 
 const setupSchema = z.object({
@@ -25,7 +25,7 @@ export async function action({ request }: { request: Request }) {
     return conflict("already_configured", "Setup has already been completed.");
   }
 
-  const body = parseBody(setupSchema, await request.json());
+  const body = parseBody(setupSchema, await readJson(request));
 
   const [credential] = await db
     .insert(authCredential)

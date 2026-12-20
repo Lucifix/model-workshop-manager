@@ -1,7 +1,8 @@
 import { db } from "../db/client.server";
 import { manufacturers, paints } from "../db/schema";
 import { manufacturerCreateSchema } from "../lib/schemas";
-import { parseBody } from "../lib/validate.server";
+import { parseBody, readJson } from "../lib/validate.server";
+import { methodNotAllowed } from "../lib/api.server";
 
 export async function loader() {
   const rows = db.select().from(manufacturers).all();
@@ -19,7 +20,10 @@ export async function loader() {
 }
 
 export async function action({ request }: { request: Request }) {
-  const body = parseBody(manufacturerCreateSchema, await request.json());
+  if (request.method !== "POST") {
+    return methodNotAllowed(["GET", "HEAD", "POST"]);
+  }
+  const body = parseBody(manufacturerCreateSchema, await readJson(request));
   const [row] = await db.insert(manufacturers).values(body).returning();
   return Response.json(row, { status: 201 });
 }

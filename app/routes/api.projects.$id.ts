@@ -9,8 +9,9 @@ import {
   paints,
 } from "../db/schema";
 import { projectUpdateSchema } from "../lib/schemas";
-import { parseBody } from "../lib/validate.server";
-import { notFound, badRequest, idParam } from "../lib/api.server";
+import { parseBody, readJson } from "../lib/validate.server";
+import { notFound, badRequest, idParam, methodNotAllowed } from "../lib/api.server";
+import { requireReference } from "../lib/references.server";
 
 export async function loader({ params }: { params: { id: string } }) {
   const id = idParam(params);
@@ -36,13 +37,18 @@ export async function loader({ params }: { params: { id: string } }) {
 }
 
 export async function action({ request, params }: { request: Request; params: { id: string } }) {
+  if (request.method !== "PATCH") {
+    return methodNotAllowed(["GET", "HEAD", "PATCH"]);
+  }
   const id = idParam(params);
-  const body = parseBody(projectUpdateSchema, await request.json());
+  const body = parseBody(projectUpdateSchema, await readJson(request));
 
   const existing = db.select().from(projects).where(eq(projects.id, id)).get();
   if (!existing) {
     return notFound();
   }
+
+  requireReference(models, body.modelId, "model_not_found");
 
   if (body.coverPhotoId != null) {
     const photo = db

@@ -12,12 +12,13 @@ import {
   modelTags,
 } from "../db/schema";
 import { modelUpdateSchema } from "../lib/schemas";
-import { parseBody } from "../lib/validate.server";
+import { parseBody, readJson } from "../lib/validate.server";
 import { paintAvailability } from "../lib/paintAvailability";
 import { resolveCoverPhotoUrls } from "../lib/coverPhotos.server";
-import { notFound, noContent, idParam } from "../lib/api.server";
+import { conflict, notFound, noContent, idParam, methodNotAllowed } from "../lib/api.server";
 import { attachTags } from "../lib/modelTags.server";
 import { duplicateModelConflict, findDuplicateModel } from "../lib/modelDuplicates.server";
+import { requireReference } from "../lib/references.server";
 
 export async function loader({ params }: { params: { id: string } }) {
   const id = idParam(params);
@@ -82,8 +83,9 @@ export async function action({ request, params }: { request: Request; params: { 
   const id = idParam(params);
 
   if (request.method === "PATCH") {
-    const body = parseBody(modelUpdateSchema, await request.json());
+    const body = parseBody(modelUpdateSchema, await readJson(request));
     const { tagNames, ...modelData } = body;
+    requireReference(manufacturers, modelData.manufacturerId, "manufacturer_not_found");
     if (modelData.manufacturerId !== undefined || modelData.kitNumber !== undefined) {
       const current = db.select().from(models).where(eq(models.id, id)).get();
       if (!current) {
@@ -116,9 +118,31 @@ export async function action({ request, params }: { request: Request; params: { 
   }
 
   if (request.method === "DELETE") {
+    // Owned entries and builds point at the kit without ON DELETE CASCADE, so
+    // deleting it anyway would fail SQLite's foreign-key check with a 500.
+    // Same 409 as deleting a paint that's still in use.
+    const blockers: string[] = [];
+    const ownedCount = db
+      .select()
+      .from(ownedModels)
+      .where(eq(ownedModels.modelId, id))
+      .all().length;
+    if (ownedCount > 0) {
+      blockers.push(`${ownedCount} owned ${ownedCount === 1 ? "entry" : "entries"}`);
+    }
+    const buildCount = db.select().from(projects).where(eq(projects.modelId, id)).all().length;
+    if (buildCount > 0) {
+      blockers.push(`${buildCount} build${buildCount === 1 ? "" : "s"}`);
+    }
+    if (blockers.length > 0) {
+      return conflict(
+        "in_use",
+        `Can't delete — still referenced by ${blockers.join(", ")}. Remove those first.`,
+      );
+    }
     await db.delete(models).where(eq(models.id, id));
     return noContent();
   }
 
-  return new Response("Method Not Allowed", { status: 405 });
+  return methodNotAllowed(["GET", "HEAD", "PATCH", "DELETE"]);
 }

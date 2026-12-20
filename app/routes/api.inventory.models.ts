@@ -2,7 +2,9 @@ import { eq } from "drizzle-orm";
 import { db } from "../db/client.server";
 import { ownedModels, models } from "../db/schema";
 import { ownedModelCreateSchema } from "../lib/schemas";
-import { parseBody } from "../lib/validate.server";
+import { parseBody, readJson } from "../lib/validate.server";
+import { methodNotAllowed } from "../lib/api.server";
+import { requireReference } from "../lib/references.server";
 
 export async function loader() {
   return Response.json(
@@ -15,7 +17,11 @@ export async function loader() {
 }
 
 export async function action({ request }: { request: Request }) {
-  const body = parseBody(ownedModelCreateSchema, await request.json());
+  if (request.method !== "POST") {
+    return methodNotAllowed(["GET", "HEAD", "POST"]);
+  }
+  const body = parseBody(ownedModelCreateSchema, await readJson(request));
+  requireReference(models, body.modelId, "model_not_found");
   const [row] = await db.insert(ownedModels).values(body).returning();
   return Response.json(row, { status: 201 });
 }

@@ -1,0 +1,6553 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Model Workshop Manager API",
+    "version": "1.2.0",
+    "description": "The data API of a self-hosted Model Workshop Manager: catalog, inventory, builds and lists.\n\n**Auth:** create a token under Settings → API tokens and send it as `Authorization: Bearer mwm_…`. Read-only tokens can only use GET. Your browser login works too.\n\n**Stability:** this document is versioned with the app. Breaking changes are listed in the changelog.\n\n**Errors** are JSON with an `error` code. A method a path doesn't list gets 405 with an `Allow` header.",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "The app you got this document from."
+    }
+  ],
+  "security": [
+    {
+      "apiToken": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Manufacturers",
+      "description": "Paint and kit makers."
+    },
+    {
+      "name": "Paints",
+      "description": "The paint catalog: every paint, owned or not."
+    },
+    {
+      "name": "Models",
+      "description": "The kit catalog, and which paints each kit needs."
+    },
+    {
+      "name": "Tags",
+      "description": "Free-form labels on kits."
+    },
+    {
+      "name": "Inventory",
+      "description": "What you own: kits and paints."
+    },
+    {
+      "name": "Projects",
+      "description": "Builds, with their log and the paints they use."
+    },
+    {
+      "name": "Supplies",
+      "description": "Tools and consumables: brushes, cement, tape, …"
+    },
+    {
+      "name": "Lists",
+      "description": "Shopping list (buying soon) and wishlist (want, not yet)."
+    },
+    {
+      "name": "Dashboard",
+      "description": "Totals and recent activity."
+    },
+    {
+      "name": "Import and export",
+      "description": "Bulk catalog import (CSV/JSON) and export (JSON)."
+    },
+    {
+      "name": "Meta",
+      "description": "About the API itself."
+    }
+  ],
+  "paths": {
+    "/api/manufacturers": {
+      "get": {
+        "tags": [
+          "Manufacturers"
+        ],
+        "summary": "List manufacturers",
+        "operationId": "getManufacturers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "All manufacturers, with how many paints each has.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ManufacturerListItem"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Manufacturers"
+        ],
+        "summary": "Add a manufacturer",
+        "operationId": "postManufacturers",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManufacturerCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Manufacturer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_json` when the body isn't JSON. `validation_error` when it doesn't match the schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/manufacturers/{id}": {
+      "get": {
+        "tags": [
+          "Manufacturers"
+        ],
+        "summary": "Get a manufacturer",
+        "operationId": "getManufacturersId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The manufacturer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Manufacturer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_id` when an id in the path isn't a positive integer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such row.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/paints": {
+      "get": {
+        "tags": [
+          "Paints"
+        ],
+        "summary": "Search the paint catalog",
+        "description": "Paged and sorted by name. Each row includes your inventory entries for that paint.",
+        "operationId": "getPaints",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "description": "Matches name or product code.",
+              "type": "string"
+            },
+            "description": "Matches name or product code."
+          },
+          {
+            "in": "query",
+            "name": "manufacturerId",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            }
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "schema": {
+              "description": "Exact paint type, e.g. Acrylic.",
+              "type": "string"
+            },
+            "description": "Exact paint type, e.g. Acrylic."
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "description": "Only paints you own (or don't). Default: all.",
+              "type": "string",
+              "enum": [
+                "all",
+                "owned",
+                "not_owned"
+              ]
+            },
+            "description": "Only paints you own (or don't). Default: all."
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "description": "Page size. Default 60.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            },
+            "description": "Page size. Default 60."
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "description": "Rows to skip.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Rows to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of paints.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaintListPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_error` when it doesn't match the schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Paints"
+        ],
+        "summary": "Add a paint to the catalog",
+        "operationId": "postPaints",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaintCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Paint"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body names a row that doesn't exist: `manufacturer_not_found`. `invalid_json` when the body isn't JSON. `validation_error` when it doesn't match the schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/paints/{id}": {
+      "get": {
+        "tags": [
+          "Paints"
+        ],
+        "summary": "Get a paint",
+        "operationId": "getPaintsId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The paint, its manufacturer and your inventory of it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaintDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_id` when an id in the path isn't a positive integer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such row.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Paints"
+        ],
+        "summary": "Update a paint",
+        "description": "Only the fields you send change.",
+        "operationId": "patchPaintsId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaintUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated paint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Paint"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body names a row that doesn't exist: `manufacturer_not_found`. `invalid_id` when an id in the path isn't a positive integer. `invalid_json` when the body isn't JSON. `validation_error` when it doesn't match the schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such row.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Paints"
+        ],
+        "summary": "Delete a paint",
+        "description": "Refused while the paint is in your inventory, on a model's paint list, used in a build, or on the shopping list.",
+        "operationId": "deletePaintsId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted (or already gone)."
+          },
+          "400": {
+            "description": "`invalid_id` when an id in the path isn't a positive integer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`in_use`: other rows still point at this one; `message` says which.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models": {
+      "get": {
+        "tags": [
+          "Models"
+        ],
+        "summary": "List or search model kits",
+        "description": "All matching kits, with manufacturer, your ownership entries and tags. Not paged.",
+        "operationId": "getModels",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "description": "Matches name or kit number, any case.",
+              "type": "string"
+            },
+            "description": "Matches name or kit number, any case."
+          },
+          {
+            "in": "query",
+            "name": "manufacturerId",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            }
+          },
+          {
+            "in": "query",
+            "name": "scale",
+            "schema": {
+              "description": "Exact scale, e.g. 1:72.",
+              "type": "string"
+            },
+            "description": "Exact scale, e.g. 1:72."
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tag",
+            "schema": {
+              "description": "Tag name.",
+              "type": "string"
+            },
+            "description": "Tag name."
+          },
+          {
+            "in": "query",
+            "name": "barcode",
+            "schema": {
+              "description": "Exact EAN/UPC.",
+              "type": "string"
+            },
+            "description": "Exact EAN/UPC."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching kits.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ModelListItem"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_error` when it doesn't match the schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Models"
+        ],
+        "summary": "Add a model kit",
+        "description": "`tagNames` creates any tags that don't exist yet. Refused with 409 when the manufacturer already has a kit with the same number, ignoring case and spaces.",
+        "operationId": "postModels",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Model"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body names a row that doesn't exist: `manufacturer_not_found`. `invalid_json` when the body isn't JSON. `validation_error` when it doesn't match the schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate kit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateModelError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/field-options": {
+      "get": {
+        "tags": [
+          "Models"
+        ],
+        "summary": "Scales, categories and difficulties in use",
+        "operationId": "getModelsFieldOptions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Distinct values, sorted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelFieldOptions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/{id}": {
+      "get": {
+        "tags": [
+          "Models"
+        ],
+        "summary": "Get a model kit",
+        "description": "Includes the paints it needs and whether you own them, your ownership entries, and builds of it.",
+        "operationId": "getModelsId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The kit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_id` when an id in the path isn't a positive integer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such row.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Models"
+        ],
+        "summary": "Update a model kit",
+        "description": "Only the fields you send change. `tagNames`, if sent, replaces the kit's tags. Same duplicate rule as adding a kit.",
+        "operationId": "patchModelsId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated kit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Model"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body names a row that doesn't exist: `manufacturer_not_found`. `invalid_id` when an id in the path isn't a positive integer. `invalid_json` when the body isn't JSON. `validation_error` when it doesn't match the schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such row.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate kit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuplicateModelError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Models"
+        ],
+        "summary": "Delete a model kit",
+        "description": "Refused while you have ownership entries or builds of it.",
+        "operationId": "deleteModelsId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted (or already gone)."
+          },
+          "400": {
+            "description": "`invalid_id` when an id in the path isn't a positive integer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`in_use`: other rows still point at this one; `message` says which.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/{id}/paints": {
+      "post": {
+        "tags": [
+          "Models"
+        ],
+        "summary": "Add a paint to a kit's paint list",
+        "operationId": "postModelsIdPaints",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelPaintCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelPaint"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body names a row that doesn't exist: `paint_not_found`. `invalid_id` when an id in the path isn't a positive integer. `invalid_json` when the body isn't JSON. `validation_error` when it doesn't match the schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such row.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`already_linked`: that paint is already on the list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/{id}/paints/{paintId}": {
+      "delete": {
+        "tags": [
+          "Models"
+        ],
+        "summary": "Remove a paint from a kit's paint list",
+        "operationId": "deleteModelsIdPaintsPaintId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "paintId",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted (or already gone)."
+          },
+          "400": {
+            "description": "`invalid_id` when an id in the path isn't a positive integer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tags": {
+      "get": {
+        "tags": [
+          "Tags"
+        ],
+        "summary": "List tags",
+        "operationId": "getTags",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "All tags, by name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Tag"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Tags"
+        ],
+        "summary": "Add a tag",
+        "operationId": "postTags",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A tag with that name already existed; this is it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tag"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tag"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_json` when the body isn't JSON. `validation_error` when it doesn't match the schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/inventory/models": {
+      "get": {
+        "tags": [
+          "Inventory"
+        ],
+        "summary": "List kits you own",
+        "operationId": "getInventoryModels",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Your ownership entries, each with its kit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OwnedModelListItem"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Inventory"
+        ],
+        "summary": "Add a kit to your inventory",
+        "operationId": "postInventoryModels",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnedModelCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnedModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body names a row that doesn't exist: `model_not_found`. `invalid_json` when the body isn't JSON. `validation_error` when it doesn't match the schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/inventory/models/{id}": {
+      "patch": {
+        "tags": [
+          "Inventory"
+        ],
+        "summary": "Update an owned kit entry",
+        "description": "Only the fields you send change. The entry keeps its id.",
+        "operationId": "patchInventoryModelsId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnedModelUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated entry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnedModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body names a row that doesn't exist: `model_not_found`. `invalid_id` when an id in the path isn't a positive integer. `invalid_json` when the body isn't JSON. `validation_error` when it doesn't match the schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such row.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Inventory"
+        ],
+        "summary": "Remove an owned kit entry",
+        "operationId": "deleteInventoryModelsId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted (or already gone)."
+          },
+          "400": {
+            "description": "`invalid_id` when an id in the path isn't a positive integer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/inventory/paints": {
+      "get": {
+        "tags": [
+          "Inventory"
+        ],
+        "summary": "List paints you own",
+        "operationId": "getInventoryPaints",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "description": "e.g. in_stock, empty, discontinued.",
+              "type": "string"
+            },
+            "description": "e.g. in_stock, empty, discontinued."
+          },
+          {
+            "in": "query",
+            "name": "fillLevel",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Full",
+                "Mostly Full",
+                "Half",
+                "Low",
+                "Empty"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Your paint inventory, each with its paint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PaintInventoryListItem"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_error` when it doesn't match the schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Inventory"
+        ],
+        "summary": "Add a paint to your inventory",
+        "operationId": "postInventoryPaints",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaintInventoryCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaintInventory"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body names a row that doesn't exist: `paint_not_found`. `invalid_json` when the body isn't JSON. `validation_error` when it doesn't match the schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/inventory/paints/{id}": {
+      "patch": {
+        "tags": [
+          "Inventory"
+        ],
+        "summary": "Update a paint inventory entry",
+        "description": "Only the fields you send change.",
+        "operationId": "patchInventoryPaintsId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaintInventoryUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated entry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaintInventory"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body names a row that doesn't exist: `paint_not_found`. `invalid_id` when an id in the path isn't a positive integer. `invalid_json` when the body isn't JSON. `validation_error` when it doesn't match the schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such row.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Inventory"
+        ],
+        "summary": "Remove a paint inventory entry",
+        "operationId": "deleteInventoryPaintsId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted (or already gone)."
+          },
+          "400": {
+            "description": "`invalid_id` when an id in the path isn't a positive integer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects": {
+      "get": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "List builds",
+        "operationId": "getProjects",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Planned",
+                "In Progress",
+                "On Hold",
+                "Completed",
+                "Abandoned"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Your builds, each with its kit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectListItem"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_error` when it doesn't match the schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Start a build",
+        "operationId": "postProjects",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body names a row that doesn't exist: `model_not_found`. `invalid_json` when the body isn't JSON. `validation_error` when it doesn't match the schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{id}": {
+      "get": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Get a build",
+        "description": "Includes its kit, build log, photos and the paints used.",
+        "operationId": "getProjectsId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The build.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_id` when an id in the path isn't a positive integer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such row.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Update a build",
+        "description": "Only the fields you send change. Moving to In Progress or Completed sets `startedAt`/`completedAt` the first time, unless you send them.",
+        "operationId": "patchProjectsId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated build.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`model_not_found`, or `invalid_cover_photo` when `coverPhotoId` isn't one of this build's photos. `invalid_id` when an id in the path isn't a positive integer. `invalid_json` when the body isn't JSON. `validation_error` when it doesn't match the schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such row.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{id}/log": {
+      "get": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "List a build's log entries",
+        "operationId": "getProjectsIdLog",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The build's log entries.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BuildLogEntry"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_id` when an id in the path isn't a positive integer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such row.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Add a build log entry",
+        "operationId": "postProjectsIdLog",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuildLogCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildLogEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_id` when an id in the path isn't a positive integer. `invalid_json` when the body isn't JSON. `validation_error` when it doesn't match the schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such row.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{id}/log/{entryId}": {
+      "patch": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Update a build log entry",
+        "operationId": "patchProjectsIdLogEntryId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "entryId",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuildLogUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated entry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildLogEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_id` when an id in the path isn't a positive integer. `invalid_json` when the body isn't JSON. `validation_error` when it doesn't match the schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such row.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Delete a build log entry",
+        "operationId": "deleteProjectsIdLogEntryId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "entryId",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "400": {
+            "description": "`invalid_id` when an id in the path isn't a positive integer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such row.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{id}/paints": {
+      "post": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Add a paint to a build",
+        "operationId": "postProjectsIdPaints",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectPaintCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectPaint"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body names a row that doesn't exist: `paint_not_found`. `invalid_id` when an id in the path isn't a positive integer. `invalid_json` when the body isn't JSON. `validation_error` when it doesn't match the schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such row.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`already_linked`: that paint is already on the list.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{id}/paints/{paintId}": {
+      "delete": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Remove a paint from a build",
+        "operationId": "deleteProjectsIdPaintsPaintId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "paintId",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted (or already gone)."
+          },
+          "400": {
+            "description": "`invalid_id` when an id in the path isn't a positive integer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/supplies": {
+      "get": {
+        "tags": [
+          "Supplies"
+        ],
+        "summary": "List supplies",
+        "operationId": "getSupplies",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "description": "Matches name.",
+              "type": "string"
+            },
+            "description": "Matches name."
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "brush",
+                "knife",
+                "cement",
+                "tape",
+                "airbrush",
+                "putty",
+                "sandpaper",
+                "other"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "lowStock",
+            "schema": {
+              "description": "true: only supplies with a quantity of 1 or less.",
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "description": "true: only supplies with a quantity of 1 or less."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching supplies, by name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Supply"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_error` when it doesn't match the schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Supplies"
+        ],
+        "summary": "Add a supply",
+        "operationId": "postSupplies",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplyCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Supply"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_json` when the body isn't JSON. `validation_error` when it doesn't match the schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/supplies/{id}": {
+      "get": {
+        "tags": [
+          "Supplies"
+        ],
+        "summary": "Get a supply",
+        "operationId": "getSuppliesId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The supply.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Supply"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_id` when an id in the path isn't a positive integer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such row.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Supplies"
+        ],
+        "summary": "Update a supply",
+        "description": "Only the fields you send change.",
+        "operationId": "patchSuppliesId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplyUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated supply.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Supply"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_id` when an id in the path isn't a positive integer. `invalid_json` when the body isn't JSON. `validation_error` when it doesn't match the schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such row.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Supplies"
+        ],
+        "summary": "Delete a supply",
+        "operationId": "deleteSuppliesId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted (or already gone)."
+          },
+          "400": {
+            "description": "`invalid_id` when an id in the path isn't a positive integer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shopping-list": {
+      "get": {
+        "tags": [
+          "Lists"
+        ],
+        "summary": "List shopping list items",
+        "operationId": "getShoppingList",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "purchased",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Items, each with its paint if it has one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShoppingListRow"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_error` when it doesn't match the schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Lists"
+        ],
+        "summary": "Add a shopping list item",
+        "operationId": "postShoppingList",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShoppingListItemCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body names a row that doesn't exist: `paint_not_found`. `invalid_json` when the body isn't JSON. `validation_error` when it doesn't match the schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shopping-list/{id}/purchased": {
+      "patch": {
+        "tags": [
+          "Lists"
+        ],
+        "summary": "Mark a shopping list item as bought",
+        "description": "No body. Sets `purchased` and `purchasedAt`.",
+        "operationId": "patchShoppingListIdPurchased",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The updated item.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_id` when an id in the path isn't a positive integer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such row.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/wishlist": {
+      "get": {
+        "tags": [
+          "Lists"
+        ],
+        "summary": "List wishlist items",
+        "operationId": "getWishlist",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Items, each with its paint if it has one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WishlistRow"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Lists"
+        ],
+        "summary": "Add a wishlist item",
+        "operationId": "postWishlist",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WishlistItemCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WishlistItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body names a row that doesn't exist: `paint_not_found`. `invalid_json` when the body isn't JSON. `validation_error` when it doesn't match the schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/wishlist/{id}": {
+      "patch": {
+        "tags": [
+          "Lists"
+        ],
+        "summary": "Update a wishlist item",
+        "description": "Only the fields you send change.",
+        "operationId": "patchWishlistId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WishlistItemUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated item.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WishlistItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body names a row that doesn't exist: `paint_not_found`. `invalid_id` when an id in the path isn't a positive integer. `invalid_json` when the body isn't JSON. `validation_error` when it doesn't match the schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such row.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Lists"
+        ],
+        "summary": "Delete a wishlist item",
+        "operationId": "deleteWishlistId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted (or already gone)."
+          },
+          "400": {
+            "description": "`invalid_id` when an id in the path isn't a positive integer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/wishlist/{id}/move-to-shopping-list": {
+      "post": {
+        "tags": [
+          "Lists"
+        ],
+        "summary": "Move a wishlist item to the shopping list",
+        "description": "No body. Creates the shopping list item and deletes the wishlist item.",
+        "operationId": "postWishlistIdMoveToShoppingList",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_id` when an id in the path isn't a positive integer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such row.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/dashboard": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Totals and recent activity",
+        "operationId": "getDashboard",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Dashboard numbers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/import/manufacturers": {
+      "post": {
+        "tags": [
+          "Import and export"
+        ],
+        "summary": "Import manufacturers from CSV or JSON",
+        "description": "Send a `.csv` file (header row first) or a `.json` file (an array of objects) as the `file` field. Columns: name, slug, website. Rows matching an existing row with the same slug are skipped. Not a dry run: rows are saved as they're read.",
+        "operationId": "postImportManufacturers",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "A .csv or .json file."
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What was imported, skipped, and why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`no_file`, `unsupported_file_type` or `invalid_json_format`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/import/paints": {
+      "post": {
+        "tags": [
+          "Import and export"
+        ],
+        "summary": "Import paints from CSV or JSON",
+        "description": "Send a `.csv` file (header row first) or a `.json` file (an array of objects) as the `file` field. Columns: manufacturerId, productCode, name, type, finish, sizeMl, colorHex, colorFamily, notes, source, sourceUrl. Rows matching an existing row with the same manufacturer and product code are skipped. Not a dry run: rows are saved as they're read.",
+        "operationId": "postImportPaints",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "A .csv or .json file."
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What was imported, skipped, and why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`no_file`, `unsupported_file_type` or `invalid_json_format`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/import/models": {
+      "post": {
+        "tags": [
+          "Import and export"
+        ],
+        "summary": "Import models from CSV or JSON",
+        "description": "Send a `.csv` file (header row first) or a `.json` file (an array of objects) as the `file` field. Columns: manufacturerId, kitNumber, name, scale, category, difficulty, partCount, description, source, sourceUrl, imageUrl, instructionUrl, barcode. Rows matching an existing row with the same manufacturer and kit number (ignoring case and spaces) are skipped. Not a dry run: rows are saved as they're read.",
+        "operationId": "postImportModels",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "A .csv or .json file."
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What was imported, skipped, and why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`no_file`, `unsupported_file_type` or `invalid_json_format`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/export/all": {
+      "get": {
+        "tags": [
+          "Import and export"
+        ],
+        "summary": "Export the whole catalog",
+        "operationId": "getExportAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Manufacturers, paints, models and model paint lists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogExport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/export/manufacturers": {
+      "get": {
+        "tags": [
+          "Import and export"
+        ],
+        "summary": "Export manufacturers",
+        "operationId": "getExportManufacturers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "All manufacturers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Manufacturer"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/export/paints": {
+      "get": {
+        "tags": [
+          "Import and export"
+        ],
+        "summary": "Export paints",
+        "operationId": "getExportPaints",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "All paints.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Paint"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/export/models": {
+      "get": {
+        "tags": [
+          "Import and export"
+        ],
+        "summary": "Export models",
+        "operationId": "getExportModels",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "All models.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Model"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/openapi.json": {
+      "get": {
+        "tags": [
+          "Meta"
+        ],
+        "summary": "This OpenAPI document",
+        "description": "Describes the API of the running version.",
+        "operationId": "getOpenapi",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "An OpenAPI 3.1 document.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {}
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ManufacturerCreate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "slug": {
+            "type": "string",
+            "minLength": 1
+          },
+          "website": {
+            "type": "string",
+            "format": "uri"
+          },
+          "logoUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "name",
+          "slug"
+        ]
+      },
+      "PaintCreate": {
+        "type": "object",
+        "properties": {
+          "manufacturerId": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "productCode": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "Acrylic",
+              "Enamel",
+              "Lacquer",
+              "Primer",
+              "Wash",
+              "Panel Liner",
+              "Metallic",
+              "Weathering",
+              "Other"
+            ]
+          },
+          "finish": {
+            "type": "string"
+          },
+          "sizeMl": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "colorHex": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$"
+          },
+          "colorFamily": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "manufacturerId",
+          "productCode",
+          "name",
+          "type"
+        ]
+      },
+      "PaintUpdate": {
+        "type": "object",
+        "properties": {
+          "manufacturerId": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "productCode": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "Acrylic",
+              "Enamel",
+              "Lacquer",
+              "Primer",
+              "Wash",
+              "Panel Liner",
+              "Metallic",
+              "Weathering",
+              "Other"
+            ]
+          },
+          "finish": {
+            "type": "string"
+          },
+          "sizeMl": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "colorHex": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$"
+          },
+          "colorFamily": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "ModelCreate": {
+        "type": "object",
+        "properties": {
+          "manufacturerId": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "kitNumber": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scale": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "difficulty": {
+            "type": "string"
+          },
+          "partCount": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "description": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "imageUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "instructionUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "barcode": {
+            "type": "string",
+            "pattern": "^(?:\\d{8}|\\d{12,14})$"
+          },
+          "tagNames": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": [
+          "manufacturerId",
+          "kitNumber",
+          "name"
+        ]
+      },
+      "ModelUpdate": {
+        "type": "object",
+        "properties": {
+          "manufacturerId": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "kitNumber": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scale": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "difficulty": {
+            "type": "string"
+          },
+          "partCount": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "description": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "imageUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "instructionUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "barcode": {
+            "type": "string",
+            "pattern": "^(?:\\d{8}|\\d{12,14})$"
+          },
+          "tagNames": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      },
+      "ModelPaintCreate": {
+        "type": "object",
+        "properties": {
+          "paintId": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "usage": {
+            "type": "string"
+          },
+          "instructionRef": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "paintId"
+        ]
+      },
+      "TagCreate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "OwnedModelCreate": {
+        "type": "object",
+        "properties": {
+          "modelId": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "owned": {
+            "default": true,
+            "type": "boolean"
+          },
+          "quantity": {
+            "default": 1,
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "condition": {
+            "type": "string"
+          },
+          "storageLocation": {
+            "type": "string"
+          },
+          "purchaseDate": {
+            "type": "string"
+          },
+          "purchasePrice": {
+            "type": "number",
+            "minimum": 0
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "modelId"
+        ]
+      },
+      "OwnedModelUpdate": {
+        "type": "object",
+        "properties": {
+          "modelId": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "owned": {
+            "type": "boolean"
+          },
+          "quantity": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "condition": {
+            "type": "string"
+          },
+          "storageLocation": {
+            "type": "string"
+          },
+          "purchaseDate": {
+            "type": "string"
+          },
+          "purchasePrice": {
+            "type": "number",
+            "minimum": 0
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      },
+      "PaintInventoryCreate": {
+        "type": "object",
+        "properties": {
+          "paintId": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "quantity": {
+            "default": 1,
+            "type": "integer",
+            "minimum": 0
+          },
+          "fillLevel": {
+            "default": "Full",
+            "type": "string",
+            "enum": [
+              "Full",
+              "Mostly Full",
+              "Half",
+              "Low",
+              "Empty"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "storageLocation": {
+            "type": "string"
+          },
+          "purchasePrice": {
+            "type": "number",
+            "minimum": 0
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "paintId"
+        ]
+      },
+      "PaintInventoryUpdate": {
+        "type": "object",
+        "properties": {
+          "paintId": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "fillLevel": {
+            "type": "string",
+            "enum": [
+              "Full",
+              "Mostly Full",
+              "Half",
+              "Low",
+              "Empty"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "storageLocation": {
+            "type": "string"
+          },
+          "purchasePrice": {
+            "type": "number",
+            "minimum": 0
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      },
+      "ProjectCreate": {
+        "type": "object",
+        "properties": {
+          "modelId": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "default": "Planned",
+            "type": "string",
+            "enum": [
+              "Planned",
+              "In Progress",
+              "On Hold",
+              "Completed",
+              "Abandoned"
+            ]
+          },
+          "progressPercent": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "completedAt": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "modelId",
+          "name"
+        ]
+      },
+      "ProjectUpdate": {
+        "type": "object",
+        "properties": {
+          "modelId": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Planned",
+              "In Progress",
+              "On Hold",
+              "Completed",
+              "Abandoned"
+            ]
+          },
+          "progressPercent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "completedAt": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "coverPhotoId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "BuildLogCreate": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "BuildLogUpdate": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "ProjectPaintCreate": {
+        "type": "object",
+        "properties": {
+          "paintId": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "purpose": {
+            "default": "required",
+            "type": "string",
+            "enum": [
+              "required",
+              "optional",
+              "weathering",
+              "already_substituted"
+            ]
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "paintId"
+        ]
+      },
+      "SupplyCreate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "brush",
+              "knife",
+              "cement",
+              "tape",
+              "airbrush",
+              "putty",
+              "sandpaper",
+              "other"
+            ]
+          },
+          "quantity": {
+            "default": 1,
+            "type": "integer",
+            "minimum": 0
+          },
+          "condition": {
+            "type": "string"
+          },
+          "storageLocation": {
+            "type": "string"
+          },
+          "purchasePrice": {
+            "type": "number",
+            "minimum": 0
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "SupplyUpdate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "brush",
+              "knife",
+              "cement",
+              "tape",
+              "airbrush",
+              "putty",
+              "sandpaper",
+              "other"
+            ]
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "condition": {
+            "type": "string"
+          },
+          "storageLocation": {
+            "type": "string"
+          },
+          "purchasePrice": {
+            "type": "number",
+            "minimum": 0
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      },
+      "ShoppingListItemCreate": {
+        "type": "object",
+        "properties": {
+          "paintId": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "quantity": {
+            "default": 1,
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "priority": {
+            "default": "normal",
+            "type": "string",
+            "enum": [
+              "low",
+              "normal",
+              "high"
+            ]
+          }
+        },
+        "required": [
+          "description"
+        ]
+      },
+      "WishlistItemCreate": {
+        "type": "object",
+        "properties": {
+          "paintId": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "priority": {
+            "default": "normal",
+            "type": "string",
+            "enum": [
+              "low",
+              "normal",
+              "high"
+            ]
+          },
+          "targetPrice": {
+            "type": "number",
+            "minimum": 0
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "description"
+        ]
+      },
+      "WishlistItemUpdate": {
+        "type": "object",
+        "properties": {
+          "paintId": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "normal",
+              "high"
+            ]
+          },
+          "targetPrice": {
+            "type": "number",
+            "minimum": 0
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      },
+      "ManufacturerListItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "website": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "logoUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "paintCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "website",
+          "logoUrl",
+          "createdAt",
+          "updatedAt",
+          "paintCount"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Machine-readable code, e.g. not_found."
+          },
+          "message": {
+            "description": "Human-readable detail, when there is one.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "Manufacturer": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "website": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "logoUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "website",
+          "logoUrl",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "ValidationError": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "const": "validation_error"
+          },
+          "details": {
+            "type": "object",
+            "properties": {
+              "formErrors": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fieldErrors": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "required": [
+              "formErrors",
+              "fieldErrors"
+            ]
+          }
+        },
+        "required": [
+          "error",
+          "details"
+        ],
+        "description": "The body or query string didn't match the schema."
+      },
+      "PaintListPage": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "paint": {
+                  "$ref": "#/components/schemas/Paint"
+                },
+                "manufacturer": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Manufacturer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "inventory": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PaintInventory"
+                  }
+                }
+              },
+              "required": [
+                "paint",
+                "manufacturer",
+                "inventory"
+              ]
+            }
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "Whether another page follows this one."
+          }
+        },
+        "required": [
+          "rows",
+          "hasMore"
+        ]
+      },
+      "Paint": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "manufacturerId": {
+            "type": "integer"
+          },
+          "productCode": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "description": "Usually one of: Acrylic, Enamel, Lacquer, Primer, Wash, Panel Liner, Metallic, Weathering, Other."
+          },
+          "finish": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sizeMl": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "colorHex": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "#RRGGBB"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "colorFamily": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "importedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastSyncedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "manufacturerId",
+          "productCode",
+          "name",
+          "type",
+          "finish",
+          "sizeMl",
+          "colorHex",
+          "colorFamily",
+          "notes",
+          "source",
+          "sourceUrl",
+          "importedAt",
+          "lastSyncedAt",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "PaintInventory": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "paintId": {
+            "type": "integer"
+          },
+          "quantity": {
+            "type": "integer"
+          },
+          "fillLevel": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "Usually one of: in_stock, empty, discontinued."
+          },
+          "storageLocation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "purchasePrice": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "paintId",
+          "quantity",
+          "fillLevel",
+          "status",
+          "storageLocation",
+          "purchasePrice",
+          "notes",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "PaintDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "manufacturerId": {
+            "type": "integer"
+          },
+          "productCode": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "description": "Usually one of: Acrylic, Enamel, Lacquer, Primer, Wash, Panel Liner, Metallic, Weathering, Other."
+          },
+          "finish": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sizeMl": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "colorHex": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "#RRGGBB"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "colorFamily": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "importedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastSyncedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "manufacturer": {
+            "$ref": "#/components/schemas/Manufacturer"
+          },
+          "inventory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaintInventory"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "manufacturerId",
+          "productCode",
+          "name",
+          "type",
+          "finish",
+          "sizeMl",
+          "colorHex",
+          "colorFamily",
+          "notes",
+          "source",
+          "sourceUrl",
+          "importedAt",
+          "lastSyncedAt",
+          "createdAt",
+          "updatedAt",
+          "manufacturer",
+          "inventory"
+        ]
+      },
+      "ModelListItem": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "$ref": "#/components/schemas/Model"
+          },
+          "manufacturer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Manufacturer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ownership": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnedModel"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Tag"
+            }
+          }
+        },
+        "required": [
+          "model",
+          "manufacturer",
+          "ownership",
+          "tags"
+        ]
+      },
+      "Model": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "manufacturerId": {
+            "type": "integer"
+          },
+          "kitNumber": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scale": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "difficulty": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "partCount": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "imageUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "instructionUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "barcode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "importedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastSyncedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "manufacturerId",
+          "kitNumber",
+          "name",
+          "scale",
+          "category",
+          "difficulty",
+          "partCount",
+          "description",
+          "source",
+          "sourceUrl",
+          "imageUrl",
+          "instructionUrl",
+          "barcode",
+          "importedAt",
+          "lastSyncedAt",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "OwnedModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "modelId": {
+            "type": "integer"
+          },
+          "owned": {
+            "type": "boolean"
+          },
+          "quantity": {
+            "type": "integer"
+          },
+          "condition": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "storageLocation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "purchaseDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "purchasePrice": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "modelId",
+          "owned",
+          "quantity",
+          "condition",
+          "storageLocation",
+          "purchaseDate",
+          "purchasePrice",
+          "notes",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "Tag": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "DuplicateModelError": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "const": "duplicate_model"
+          },
+          "message": {
+            "type": "string"
+          },
+          "existingModelId": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "error",
+          "message",
+          "existingModelId"
+        ],
+        "description": "That manufacturer already has a kit with this number (ignoring case and spaces)."
+      },
+      "ModelFieldOptions": {
+        "type": "object",
+        "properties": {
+          "scales": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "difficulties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "scales",
+          "categories",
+          "difficulties"
+        ],
+        "description": "Distinct values already used on models, for suggestions."
+      },
+      "ModelDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "manufacturerId": {
+            "type": "integer"
+          },
+          "kitNumber": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scale": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "difficulty": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "partCount": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "imageUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "instructionUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "barcode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "importedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastSyncedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "manufacturer": {
+            "$ref": "#/components/schemas/Manufacturer"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Tag"
+            }
+          },
+          "requiredPaints": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "manufacturerId": {
+                  "type": "integer"
+                },
+                "productCode": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "description": "Usually one of: Acrylic, Enamel, Lacquer, Primer, Wash, Panel Liner, Metallic, Weathering, Other."
+                },
+                "finish": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "sizeMl": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "colorHex": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "description": "#RRGGBB"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "colorFamily": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "notes": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source": {
+                  "type": "string"
+                },
+                "sourceUrl": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "importedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "lastSyncedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "usage": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "confidence": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "owned": {
+                  "type": "boolean",
+                  "description": "Whether any inventory entry exists for it."
+                }
+              },
+              "required": [
+                "id",
+                "manufacturerId",
+                "productCode",
+                "name",
+                "type",
+                "finish",
+                "sizeMl",
+                "colorHex",
+                "colorFamily",
+                "notes",
+                "source",
+                "sourceUrl",
+                "importedAt",
+                "lastSyncedAt",
+                "createdAt",
+                "updatedAt",
+                "usage",
+                "confidence",
+                "owned"
+              ]
+            }
+          },
+          "availability": {
+            "type": "object",
+            "properties": {
+              "totalRequired": {
+                "type": "integer"
+              },
+              "ownedCount": {
+                "type": "integer"
+              },
+              "missingCount": {
+                "type": "integer"
+              },
+              "coveragePercent": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "totalRequired",
+              "ownedCount",
+              "missingCount",
+              "coveragePercent"
+            ]
+          },
+          "ownership": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnedModel"
+            }
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "modelId": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "description": "Usually one of: Planned, In Progress, On Hold, Completed, Abandoned."
+                },
+                "progressPercent": {
+                  "type": "integer"
+                },
+                "startedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "completedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "notes": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "coverPhotoId": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "coverPhotoUrl": {
+                  "description": "The pinned cover photo, else the newest photo; absent if the build has none. Needs the browser login to fetch.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "modelId",
+                "name",
+                "status",
+                "progressPercent",
+                "startedAt",
+                "completedAt",
+                "notes",
+                "coverPhotoId",
+                "createdAt",
+                "updatedAt"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "manufacturerId",
+          "kitNumber",
+          "name",
+          "scale",
+          "category",
+          "difficulty",
+          "partCount",
+          "description",
+          "source",
+          "sourceUrl",
+          "imageUrl",
+          "instructionUrl",
+          "barcode",
+          "importedAt",
+          "lastSyncedAt",
+          "createdAt",
+          "updatedAt",
+          "manufacturer",
+          "tags",
+          "requiredPaints",
+          "availability",
+          "ownership",
+          "projects"
+        ]
+      },
+      "ModelPaint": {
+        "type": "object",
+        "properties": {
+          "modelId": {
+            "type": "integer"
+          },
+          "paintId": {
+            "type": "integer"
+          },
+          "usage": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "instructionRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "confidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "modelId",
+          "paintId",
+          "usage",
+          "instructionRef",
+          "confidence",
+          "source",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "OwnedModelListItem": {
+        "type": "object",
+        "properties": {
+          "owned": {
+            "$ref": "#/components/schemas/OwnedModel"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Model"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "owned",
+          "model"
+        ]
+      },
+      "PaintInventoryListItem": {
+        "type": "object",
+        "properties": {
+          "inventory": {
+            "$ref": "#/components/schemas/PaintInventory"
+          },
+          "paint": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Paint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "inventory",
+          "paint"
+        ]
+      },
+      "ProjectListItem": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "$ref": "#/components/schemas/Project"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Model"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coverPhotoUrl": {
+            "description": "The pinned cover photo, else the newest photo; absent if the build has none. Needs the browser login to fetch.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "model"
+        ]
+      },
+      "Project": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "modelId": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "Usually one of: Planned, In Progress, On Hold, Completed, Abandoned."
+          },
+          "progressPercent": {
+            "type": "integer"
+          },
+          "startedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "completedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "coverPhotoId": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "modelId",
+          "name",
+          "status",
+          "progressPercent",
+          "startedAt",
+          "completedAt",
+          "notes",
+          "coverPhotoId",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "ProjectDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "modelId": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "Usually one of: Planned, In Progress, On Hold, Completed, Abandoned."
+          },
+          "progressPercent": {
+            "type": "integer"
+          },
+          "startedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "completedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "coverPhotoId": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "model": {
+            "$ref": "#/components/schemas/Model"
+          },
+          "log": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BuildLogEntry"
+            },
+            "description": "Newest first."
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectPhoto"
+            }
+          },
+          "usedPaints": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "projectPaint": {
+                  "$ref": "#/components/schemas/ProjectPaint"
+                },
+                "paint": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Paint"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "projectPaint",
+                "paint"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "modelId",
+          "name",
+          "status",
+          "progressPercent",
+          "startedAt",
+          "completedAt",
+          "notes",
+          "coverPhotoId",
+          "createdAt",
+          "updatedAt",
+          "model",
+          "log",
+          "photos",
+          "usedPaints"
+        ]
+      },
+      "BuildLogEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "projectId": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "projectId",
+          "createdAt",
+          "title",
+          "description"
+        ]
+      },
+      "ProjectPhoto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "projectId": {
+            "type": "integer"
+          },
+          "filename": {
+            "type": "string",
+            "description": "File name under /uploads/projects/{projectId}/. Fetching it needs the browser login, not a token."
+          },
+          "originalFilename": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "caption": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "takenAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "projectId",
+          "filename",
+          "originalFilename",
+          "caption",
+          "takenAt",
+          "createdAt"
+        ]
+      },
+      "ProjectPaint": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "integer"
+          },
+          "paintId": {
+            "type": "integer"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "projectId",
+          "paintId",
+          "purpose",
+          "notes"
+        ]
+      },
+      "Supply": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": "integer"
+          },
+          "condition": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "storageLocation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "purchasePrice": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "quantity",
+          "condition",
+          "storageLocation",
+          "purchasePrice",
+          "notes",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "ShoppingListRow": {
+        "type": "object",
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/ShoppingListItem"
+          },
+          "paint": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Paint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "item",
+          "paint"
+        ]
+      },
+      "ShoppingListItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "paintId": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer"
+          },
+          "priority": {
+            "type": "string"
+          },
+          "purchased": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "purchasedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "paintId",
+          "description",
+          "quantity",
+          "priority",
+          "purchased",
+          "createdAt",
+          "purchasedAt"
+        ]
+      },
+      "WishlistRow": {
+        "type": "object",
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/WishlistItem"
+          },
+          "paint": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Paint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "item",
+          "paint"
+        ]
+      },
+      "WishlistItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "paintId": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string"
+          },
+          "targetPrice": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "paintId",
+          "description",
+          "priority",
+          "targetPrice",
+          "notes",
+          "createdAt"
+        ]
+      },
+      "Dashboard": {
+        "type": "object",
+        "properties": {
+          "totalModelKits": {
+            "type": "integer"
+          },
+          "inProgressCount": {
+            "type": "integer"
+          },
+          "completedCount": {
+            "type": "integer"
+          },
+          "plannedCount": {
+            "type": "integer"
+          },
+          "totalPaints": {
+            "type": "integer",
+            "description": "Distinct paints you own."
+          },
+          "paintCatalogIsEmpty": {
+            "type": "boolean"
+          },
+          "lowStockCount": {
+            "type": "integer",
+            "description": "Paints at fill level Low or Empty."
+          },
+          "totalSupplies": {
+            "type": "integer"
+          },
+          "lowStockSuppliesCount": {
+            "type": "integer"
+          },
+          "totalStashValue": {
+            "type": "number",
+            "description": "Sum of purchase price × quantity, in the display currency."
+          },
+          "recentActivity": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "projectName": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "createdAt"
+              ]
+            }
+          },
+          "recentlyAddedModels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Model"
+            }
+          },
+          "recentlyCompletedBuilds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Project"
+            }
+          }
+        },
+        "required": [
+          "totalModelKits",
+          "inProgressCount",
+          "completedCount",
+          "plannedCount",
+          "totalPaints",
+          "paintCatalogIsEmpty",
+          "lowStockCount",
+          "totalSupplies",
+          "lowStockSuppliesCount",
+          "totalStashValue",
+          "recentActivity",
+          "recentlyAddedModels",
+          "recentlyCompletedBuilds"
+        ]
+      },
+      "ImportResult": {
+        "type": "object",
+        "properties": {
+          "imported": {
+            "type": "integer"
+          },
+          "skipped": {
+            "type": "integer",
+            "description": "Rows left out as duplicates or for missing or invalid fields."
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "row": {
+                  "type": "integer",
+                  "description": "1-based row number in the file."
+                },
+                "error": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "row",
+                "error"
+              ]
+            }
+          }
+        },
+        "required": [
+          "imported",
+          "skipped",
+          "errors"
+        ]
+      },
+      "CatalogExport": {
+        "type": "object",
+        "properties": {
+          "manufacturers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Manufacturer"
+            }
+          },
+          "paints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Paint"
+            }
+          },
+          "models": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Model"
+            }
+          },
+          "modelPaints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModelPaint"
+            }
+          }
+        },
+        "required": [
+          "manufacturers",
+          "paints",
+          "models",
+          "modelPaints"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "apiToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "An API token from Settings → API tokens (`mwm_…`)."
+      }
+    }
+  }
+}

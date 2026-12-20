@@ -1,19 +1,17 @@
 import { eq } from "drizzle-orm";
 import { db } from "../db/client.server";
 import { models, manufacturers, ownedModels, tags, modelTags } from "../db/schema";
-import { modelCreateSchema } from "../lib/schemas";
-import { parseBody } from "../lib/validate.server";
+import { modelCreateSchema, modelListQuerySchema } from "../lib/schemas";
+import { parseBody, readJson, parseQuery } from "../lib/validate.server";
 import { attachTags } from "../lib/modelTags.server";
 import { duplicateModelConflict, findDuplicateModel } from "../lib/modelDuplicates.server";
+import { methodNotAllowed } from "../lib/api.server";
+import { requireReference } from "../lib/references.server";
 
 export async function loader({ request }: { request: Request }) {
-  const url = new URL(request.url);
-  const q = url.searchParams.get("q") ?? undefined;
-  const manufacturerId = url.searchParams.get("manufacturerId") ?? undefined;
-  const scale = url.searchParams.get("scale") ?? undefined;
-  const category = url.searchParams.get("category") ?? undefined;
-  const tag = url.searchParams.get("tag") ?? undefined;
-  const barcode = url.searchParams.get("barcode")?.trim() || undefined;
+  const query = parseQuery(modelListQuerySchema, request);
+  const { q, manufacturerId, scale, category, tag } = query;
+  const barcode = query.barcode || undefined;
 
   let rows = db
     .select({ model: models, manufacturer: manufacturers })
@@ -33,7 +31,7 @@ export async function loader({ request }: { request: Request }) {
     rows = rows.filter((r) => r.model.barcode === barcode);
   }
   if (manufacturerId) {
-    rows = rows.filter((r) => r.model.manufacturerId === Number(manufacturerId));
+    rows = rows.filter((r) => r.model.manufacturerId === manufacturerId);
   }
   if (scale) {
     rows = rows.filter((r) => r.model.scale === scale);
@@ -80,8 +78,12 @@ export async function loader({ request }: { request: Request }) {
 }
 
 export async function action({ request }: { request: Request }) {
-  const body = parseBody(modelCreateSchema, await request.json());
+  if (request.method !== "POST") {
+    return methodNotAllowed(["GET", "HEAD", "POST"]);
+  }
+  const body = parseBody(modelCreateSchema, await readJson(request));
   const { tagNames, ...modelData } = body;
+  requireReference(manufacturers, modelData.manufacturerId, "manufacturer_not_found");
   const existing = findDuplicateModel(modelData.manufacturerId, modelData.kitNumber);
   if (existing) {
     return duplicateModelConflict(existing);

@@ -1,6 +1,7 @@
 import { isNotNull } from "drizzle-orm";
 import { db } from "../db/client.server";
 import { models } from "../db/schema";
+import { methodNotAllowed } from "../lib/api.server";
 
 type TextColumn = typeof models.scale | typeof models.category | typeof models.difficulty;
 
@@ -24,4 +25,10 @@ export async function loader() {
     categories: distinct(models.category),
     difficulties: distinct(models.difficulty),
   });
+}
+
+/** Read-only: any write method gets the same JSON 405 (with Allow) as the
+ * rest of the API, instead of React Router's generic error body. */
+export function action() {
+  return methodNotAllowed(["GET", "HEAD"]);
 }

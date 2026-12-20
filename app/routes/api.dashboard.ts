@@ -9,6 +9,7 @@ import {
   ownedModels,
   buildLogEntries,
 } from "../db/schema";
+import { methodNotAllowed } from "../lib/api.server";
 
 const SUPPLY_LOW_STOCK_THRESHOLD = 1;
 
@@ -72,4 +73,10 @@ export async function loader() {
     recentlyAddedModels: recentModels,
     recentlyCompletedBuilds: recentlyCompleted,
   });
+}
+
+/** Read-only: any write method gets the same JSON 405 (with Allow) as the
+ * rest of the API, instead of React Router's generic error body. */
+export function action() {
+  return methodNotAllowed(["GET", "HEAD"]);
 }

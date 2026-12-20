@@ -2,14 +2,14 @@ import { eq } from "drizzle-orm";
 import { db } from "../db/client.server";
 import { models, ownedModels } from "../db/schema";
 import { ownedModelUpdateSchema } from "../lib/schemas";
-import { parseBody } from "../lib/validate.server";
+import { parseBody, readJson } from "../lib/validate.server";
 import { badRequest, methodNotAllowed, notFound, noContent, idParam } from "../lib/api.server";
 
 export async function action({ request, params }: { request: Request; params: { id: string } }) {
   const id = idParam(params);
 
   if (request.method === "PATCH") {
-    const body = parseBody(ownedModelUpdateSchema, await request.json());
+    const body = parseBody(ownedModelUpdateSchema, await readJson(request));
     // Checked up front so a bad modelId is the caller's 400, not a foreign-key
     // failure surfacing as a 500.
     if (
@@ -34,5 +34,11 @@ export async function action({ request, params }: { request: Request; params: { 
     return noContent();
   }
 
-  return methodNotAllowed();
+  return methodNotAllowed(["PATCH", "DELETE"]);
+}
+
+/** No GET here — without a loader React Router would answer a GET with a
+ * 400, which reads as a bad request rather than the wrong method. */
+export function loader() {
+  return methodNotAllowed(["PATCH", "DELETE"]);
 }

@@ -68,3 +68,37 @@ test("a read & write token can change data", async ({ page }, testInfo) => {
   await page.getByRole("button", { name: `Revoke token ${name}` }).click();
   await expect(page.getByRole("button", { name: `Revoke token ${name}` })).toHaveCount(0);
 });
+
+test("the running app serves its OpenAPI spec to a token, and answers per the spec", async ({
+  page,
+}, testInfo) => {
+  const name = `e2e spec ${Date.now()}`;
+  const token = await createToken(page, name, "Read-only");
+
+  const api = await request.newContext({
+    baseURL: testInfo.project.use.baseURL,
+    storageState: { cookies: [], origins: [] },
+  });
+  const auth = { Authorization: `Bearer ${token}` };
+  expect((await api.get("/api/openapi.json")).status()).toBe(401);
+
+  const res = await api.get("/api/openapi.json", { headers: auth });
+  expect(res.status()).toBe(200);
+  const spec = await res.json();
+  expect(spec.openapi).toBe("3.1.0");
+  expect(spec.paths["/api/models/{id}"]).toBeDefined();
+  // Login-only routes stay out of the public spec.
+  expect(Object.keys(spec.paths).filter((p) => /\/api\/(auth|backup|settings)/.test(p))).toEqual(
+    [],
+  );
+
+  // Through the real server: a bad query is a 400, not an empty list.
+  const bad = await api.get("/api/models?manufacturerId=abc", { headers: auth });
+  expect(bad.status()).toBe(400);
+  expect((await bad.json()).error).toBe("validation_error");
+  await api.dispose();
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: `Revoke token ${name}` }).click();
+  await expect(page.getByRole("button", { name: `Revoke token ${name}` })).toHaveCount(0);
+});
