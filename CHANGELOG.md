@@ -4,6 +4,32 @@ Notable changes per release. Docker images are published for every tag as
 `ghcr.io/lucifix/model-workshop-manager:<version>` (and on Docker Hub); pin one with
 `APP_IMAGE_TAG` in `.env`.
 
+## [1.3.0] — 2026-12-29
+
+A documented API, a tidier Settings page and alphabetical lists. No database changes. If you have
+scripts using the API, check the "API is stricter" entry below before upgrading.
+
+- **API reference** — every endpoint an API token can reach is now described in an OpenAPI 3.1
+  spec: what to send, what comes back and which errors to expect. Read it in
+  [`docs/openapi.json`](docs/openapi.json), or at `/api/openapi.json` on your own install (needs a
+  token or login). See the README's "API reference" section (#53, toward #48).
+- **API is stricter** — requests that used to be ignored or misread now get a clear error (#53):
+  - The wrong request type gets `405` with an `Allow` header. Before, 21 endpoints ignored it: for
+    example, `DELETE /api/models` created a model.
+  - Invalid URL filters, such as `?manufacturerId=abc` or a paints `limit` over 200, get `400`
+    instead of an empty or shortened list.
+  - Badly formed JSON, broken uploads and ids that point at a missing entry get `400` instead of
+    `500`. A build that doesn't exist gets `404`.
+- **Redesigned Settings page** — clearly labelled sections, currency and barcode lookup save as soon
+  as you change them, and the token form opens only when you need it (#54).
+- **Alphabetical lists** — manufacturers are now sorted by name everywhere, instead of in the order
+  they were added. Paints, tags, supplies and the add-model suggestions ignore upper/lower case, so
+  "ak Interactive" no longer comes after "Zvezda" (#55, #56).
+- **Fixed: build log entries** — the API could edit or delete a log entry through a different
+  build's address. Entries are now tied to their own build (#53).
+- **Fixed: deleting a kit you own or have built** — this failed with a server error. It's now
+  refused with `409`, the same way paints already are (#53).
+
 ## [1.2.0] — 2026-12-20
 
 API tokens for scripts and other tools, plus two fixes to how kits are stored. **Back up before
@@ -58,6 +84,7 @@ First tagged release.
   optional nightly snapshot sidecar.
 - **Installable PWA** on phone and desktop.
 
+[1.3.0]: https://github.com/Lucifix/model-workshop-manager/releases/tag/v1.3.0
 [1.2.0]: https://github.com/Lucifix/model-workshop-manager/releases/tag/v1.2.0
 [1.1.0]: https://github.com/Lucifix/model-workshop-manager/releases/tag/v1.1.0
 [1.0.0]: https://github.com/Lucifix/model-workshop-manager/releases/tag/v1.0.0
