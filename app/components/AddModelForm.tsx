@@ -311,7 +311,7 @@ export function AddModelForm({
   }, [catalogRows]);
 
   const manufacturerOptions = useMemo(
-    () => (manufacturers ?? []).map((m) => m.name).toSorted((a, b) => a.localeCompare(b)),
+    () => (manufacturers ?? []).map((m) => m.name),
     [manufacturers],
   );
 

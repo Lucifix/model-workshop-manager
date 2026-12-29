@@ -4,9 +4,10 @@ import { tags } from "../db/schema";
 import { tagCreateSchema } from "../lib/schemas";
 import { parseBody, readJson } from "../lib/validate.server";
 import { methodNotAllowed } from "../lib/api.server";
+import { ignoringCase } from "../lib/sorting.server";
 
 export async function loader() {
-  return Response.json(db.select().from(tags).orderBy(tags.name).all());
+  return Response.json(db.select().from(tags).orderBy(ignoringCase(tags.name)).all());
 }
 
 export async function action({ request }: { request: Request }) {

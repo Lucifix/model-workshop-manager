@@ -5,7 +5,11 @@ import { parseBody, readJson } from "../lib/validate.server";
 import { methodNotAllowed } from "../lib/api.server";
 
 export async function loader() {
-  const rows = db.select().from(manufacturers).all();
+  const rows = db
+    .select()
+    .from(manufacturers)
+    .all()
+    .toSorted((a, b) => a.name.localeCompare(b.name));
   const paintManufacturerIds = db
     .select({ manufacturerId: paints.manufacturerId })
     .from(paints)

@@ -4,6 +4,7 @@ import { supplies } from "../db/schema";
 import { supplyCreateSchema, supplyListQuerySchema } from "../lib/schemas";
 import { parseBody, readJson, parseQuery } from "../lib/validate.server";
 import { methodNotAllowed } from "../lib/api.server";
+import { ignoringCase } from "../lib/sorting.server";
 
 const LOW_STOCK_THRESHOLD = 1;
 
@@ -20,7 +21,7 @@ export async function loader({ request }: { request: Request }) {
 
   const where = conditions.length > 0 ? and(...conditions) : undefined;
 
-  let rows = db.select().from(supplies).where(where).orderBy(supplies.name).all();
+  let rows = db.select().from(supplies).where(where).orderBy(ignoringCase(supplies.name)).all();
   if (lowStock === "true") {
     rows = rows.filter((r) => r.quantity <= LOW_STOCK_THRESHOLD);
   }

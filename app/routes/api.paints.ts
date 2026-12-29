@@ -4,6 +4,7 @@ import { paints, paintInventory, manufacturers } from "../db/schema";
 import { paintCreateSchema, paintListQuerySchema, PAINTS_DEFAULT_PAGE_SIZE } from "../lib/schemas";
 import { parseBody, readJson, parseQuery } from "../lib/validate.server";
 import { methodNotAllowed } from "../lib/api.server";
+import { ignoringCase } from "../lib/sorting.server";
 import { requireReference } from "../lib/references.server";
 
 export async function loader({ request }: { request: Request }) {
@@ -48,7 +49,9 @@ export async function loader({ request }: { request: Request }) {
     .from(paints)
     .leftJoin(manufacturers, eq(paints.manufacturerId, manufacturers.id))
     .where(where)
-    .orderBy(paints.name)
+    // Many brands share a name like "White"; without the id, tied rows could
+    // repeat or go missing between pages.
+    .orderBy(ignoringCase(paints.name), paints.id)
     .limit(limit + 1)
     .offset(offset)
     .all();
