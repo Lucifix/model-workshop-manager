@@ -715,6 +715,24 @@ export function useUploadModelImage({ silent = false }: { silent?: boolean } = {
   });
 }
 
+export function useDeleteModel() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const res = await fetch(`/api/models/${id}`, { method: "DELETE" });
+      if (!res.ok) {
+        throw new Error(await conflictMessage(res, "Failed to delete model"));
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["models"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      toast.success("Model deleted from catalog");
+    },
+    // No toastError here — ModelDetail shows delete failures inline.
+  });
+}
+
 export function useUploadModelInstructions() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -1066,6 +1084,29 @@ export function useUpdateProject() {
       queryClient.invalidateQueries({ queryKey: ["projects"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       toast.success("Build updated");
+    },
+    onError: toastError,
+  });
+}
+
+export function useDeleteProject() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id }: { id: number; modelId: number }) => {
+      const res = await fetch(`/api/projects/${id}`, { method: "DELETE" });
+      // 404 means it's already gone (e.g. deleted in another tab).
+      if (!res.ok && res.status !== 404) {
+        throw new Error("Failed to delete build");
+      }
+    },
+    onSuccess: (_, { modelId }) => {
+      // Not ["project", id]: the build page is still mounted here, so that
+      // would refetch a build that no longer exists.
+      queryClient.invalidateQueries({ queryKey: ["projects"] });
+      queryClient.invalidateQueries({ queryKey: ["model", modelId] });
+      queryClient.invalidateQueries({ queryKey: ["models"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      toast.success("Build deleted");
     },
     onError: toastError,
   });

@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import {
   useProjectDetail,
   useUpdateProject,
+  useDeleteProject,
   useAddBuildLogEntry,
   useUpdateBuildLogEntry,
   useDeleteBuildLogEntry,
@@ -57,6 +58,7 @@ export default function ProjectDetail() {
 
   const { data: project, isLoading, isError } = useProjectDetail(Number(id!));
   const { mutate: updateProject, isPending: isUpdating } = useUpdateProject();
+  const deleteProject = useDeleteProject();
   const { mutate: addBuildLog, isPending: isAddingLog } = useAddBuildLogEntry();
   const { mutate: updateBuildLog, isPending: isUpdatingLog } = useUpdateBuildLogEntry();
   const deleteBuildLog = useDeleteBuildLogEntry();
@@ -87,6 +89,20 @@ export default function ProjectDetail() {
 
   const handleUpdateStatus = (status: string) => {
     updateProject({ id: project.id, data: { status } });
+  };
+
+  const handleDeleteProject = () => {
+    if (
+      !confirm(
+        `Delete "${project.name}"? Its build log, photos and paint list are deleted too. This can't be undone.`,
+      )
+    ) {
+      return;
+    }
+    deleteProject.mutate(
+      { id: project.id, modelId: project.modelId },
+      { onSuccess: () => navigate("/projects", { replace: true }) },
+    );
   };
 
   const handleAddLogEntry = (e: React.FormEvent) => {
@@ -205,14 +221,20 @@ export default function ProjectDetail() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={() => navigate("/projects")}
-        className="self-start -ml-2.5"
-      >
-        ← Back to builds
-      </Button>
+      <div className="flex items-center justify-between gap-3">
+        <Button variant="ghost" size="sm" onClick={() => navigate("/projects")} className="-ml-2.5">
+          ← Back to builds
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={handleDeleteProject}
+          disabled={deleteProject.isPending}
+          className="text-red-400 hover:bg-red-950/40 hover:text-red-300"
+        >
+          Delete build
+        </Button>
+      </div>
 
       {coverPhoto ? (
         <button

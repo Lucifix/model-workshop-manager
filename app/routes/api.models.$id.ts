@@ -1,4 +1,6 @@
 import { eq } from "drizzle-orm";
+import { rm } from "node:fs";
+import { join } from "node:path";
 import { db } from "../db/client.server";
 import {
   models,
@@ -19,6 +21,7 @@ import { conflict, notFound, noContent, idParam, methodNotAllowed } from "../lib
 import { attachTags } from "../lib/modelTags.server";
 import { duplicateModelConflict, findDuplicateModel } from "../lib/modelDuplicates.server";
 import { requireReference } from "../lib/references.server";
+import { UPLOAD_DIR } from "../lib/upload.server";
 
 export async function loader({ params }: { params: { id: string } }) {
   const id = idParam(params);
@@ -141,6 +144,8 @@ export async function action({ request, params }: { request: Request; params: { 
       );
     }
     await db.delete(models).where(eq(models.id, id));
+    // Box photo and instructions PDF — best-effort, as for a build's photos.
+    rm(join(UPLOAD_DIR, "models", String(id)), { recursive: true, force: true }, () => {});
     return noContent();
   }
 
