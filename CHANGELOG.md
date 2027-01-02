@@ -4,6 +4,18 @@ Notable changes per release. Docker images are published for every tag as
 `ghcr.io/lucifix/model-workshop-manager:<version>` (and on Docker Hub); pin one with
 `APP_IMAGE_TAG` in `.env`.
 
+## [1.4.0] — 2027-01-02
+
+Builds and models can now be deleted from the app. No database changes.
+
+- **Delete a build** — a button on the build page removes the build with its log, photos and paint
+  list, after a confirmation. The kit stays in your catalog. API tokens with write access can do the
+  same with `DELETE /api/projects/:id`. Thanks to @GuedesTom for the API side (#40, #41, #60).
+- **Delete a model** — a button on the model page removes the kit from your catalog, along with its
+  uploaded box photo and instructions PDF. If you still own it or have builds of it, the page tells
+  you what to remove first (#60).
+- **Dependencies** — `tar` updated to 8.1.6 (#58).
+
 ## [1.3.0] — 2026-12-29
 
 A documented API, a tidier Settings page and alphabetical lists. No database changes. If you have
@@ -84,6 +96,7 @@ First tagged release.
   optional nightly snapshot sidecar.
 - **Installable PWA** on phone and desktop.
 
+[1.4.0]: https://github.com/Lucifix/model-workshop-manager/releases/tag/v1.4.0
 [1.3.0]: https://github.com/Lucifix/model-workshop-manager/releases/tag/v1.3.0
 [1.2.0]: https://github.com/Lucifix/model-workshop-manager/releases/tag/v1.2.0
 [1.1.0]: https://github.com/Lucifix/model-workshop-manager/releases/tag/v1.1.0
