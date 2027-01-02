@@ -9,6 +9,7 @@ import {
   useAddModelPaint,
   useRemoveModelPaint,
   useUpdateModel,
+  useDeleteModel,
   useManufacturers,
 } from "../api/client";
 import {
@@ -64,6 +65,7 @@ export default function ModelDetail() {
   const addModelPaint = useAddModelPaint();
   const removeModelPaint = useRemoveModelPaint();
   const updateModel = useUpdateModel();
+  const deleteModel = useDeleteModel();
 
   if (!id || isNaN(Number(id))) {
     return <ErrorState message="Invalid model ID." />;
@@ -170,6 +172,15 @@ export default function ModelDetail() {
       },
       { onSuccess: () => setIsEditing(false) },
     );
+  };
+
+  const handleDelete = () => {
+    if (!confirm(`Delete "${model.name}" from your catalog? This can't be undone.`)) {
+      return;
+    }
+    deleteModel.mutate(model.id, {
+      onSuccess: () => navigate("/models", { replace: true }),
+    });
   };
 
   const isInInventory = model.ownership && model.ownership.length > 0;
@@ -318,10 +329,30 @@ export default function ModelDetail() {
                     ))}
                   </div>
                 </div>
-                <Button variant="ghost" size="sm" onClick={handleStartEdit} className="shrink-0">
-                  Edit
-                </Button>
+                <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row">
+                  <Button variant="ghost" size="sm" onClick={handleStartEdit}>
+                    Edit
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleDelete}
+                    disabled={deleteModel.isPending}
+                    className="text-red-400 hover:bg-red-950/40 hover:text-red-300"
+                  >
+                    Delete model
+                  </Button>
+                </div>
               </div>
+
+              {deleteModel.error && (
+                <div
+                  role="alert"
+                  className="mb-4 rounded-lg border border-amber-900 bg-amber-950/30 px-3 py-2 text-sm text-amber-300"
+                >
+                  {deleteModel.error.message}
+                </div>
+              )}
 
               <div className="mb-4 space-y-2 text-sm">
                 <p>

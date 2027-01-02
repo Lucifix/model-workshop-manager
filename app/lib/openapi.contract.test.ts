@@ -548,6 +548,8 @@ describe("responses match the spec", () => {
       /1 owned entry, 1 build/,
     );
     expect((await api("DELETE", `models/${ids.spareModel}`)).status).toBe(204);
+    expect((await api("DELETE", `projects/${ids.project}`)).status).toBe(204);
+    expect((await api("DELETE", `projects/${ids.project}`)).status).toBe(404);
     expect((await api("DELETE", `inventory/models/${ids.owned}`)).status).toBe(204);
     expect((await api("DELETE", `inventory/paints/${ids.stock}`)).status).toBe(204);
   });

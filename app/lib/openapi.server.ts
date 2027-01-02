@@ -429,6 +429,14 @@ export const endpoints: Endpoint[] = [
     },
   },
   {
+    method: "delete",
+    path: "projects/:id",
+    tag: "Projects",
+    summary: "Delete a build",
+    description: "Also deletes its build log, photos and paint list. The kit stays.",
+    responses: { 204: { description: "Deleted." }, 404: missing },
+  },
+  {
     method: "get",
     path: "projects/:id/log",
     tag: "Projects",

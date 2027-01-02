@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Model Workshop Manager API",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "description": "The data API of a self-hosted Model Workshop Manager: catalog, inventory, builds and lists.\n\n**Auth:** create a token under Settings → API tokens and send it as `Authorization: Bearer mwm_…`. Read-only tokens can only use GET. Your browser login works too.\n\n**Stability:** this document is versioned with the app. Breaking changes are listed in the changelog.\n\n**Errors** are JSON with an `error` code. A method a path doesn't list gets 405 with an `Allow` header.",
     "license": {
       "name": "MIT",
@@ -2118,6 +2118,70 @@
                       "$ref": "#/components/schemas/ValidationError"
                     }
                   ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_token` (bad, expired or revoked token; sent with `WWW-Authenticate`), or `unauthenticated` (no token and no login).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`insufficient_scope`: a read-only token tried to change something.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such row.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Delete a build",
+        "description": "Also deletes its build log, photos and paint list. The kit stays.",
+        "operationId": "deleteProjectsId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "400": {
+            "description": "`invalid_id` when an id in the path isn't a positive integer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
